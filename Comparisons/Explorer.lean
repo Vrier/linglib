@@ -12,8 +12,8 @@ public import Lean.Data.Json
 /-!
 # The data of the explorer
 
-`scripts/gen_explorer_page.py` writes a view for each comparison, with its definitions, predictions,
-judgments and theorems. This file computes the tables and names the declarations. The script looks
+`scripts/gen_explorer_page.py` writes two views for each comparison: a summary of its theories, predictions
+and judgments, and its definitions and theorems. This file computes the tables and names the declarations. The script looks
 values up and compares them, and holds no theory of its own.
 
 An `Exhibit` is a comparison put in one form. A *case* is a sentence in a scenario, each theory has an
@@ -265,7 +265,7 @@ def bathroom : Exhibit Theory Scenario where
          ``Hofmann2025.bathroomOutcome]
        proof := ``outcome_eq },
       { theory := elliott
-        name := "Elliott, plain"
+        name := "Elliott (plain)"
         key := "elliott-2023"
         source := "bilateral update, with separate positive and negative extensions"
         conditions :=
@@ -275,7 +275,7 @@ def bathroom : Exhibit Theory Scenario where
           ``Elliott2023.bathroomOutcome]
         proof := ``outcome_eq },
       { theory := elliottExh
-        name := "Elliott, exhaustive"
+        name := "Elliott (exhaustive)"
         key := "elliott-2023"
         source := "bilateral update, asserted exhaustively at the question that distinguishes every world"
         conditions :=
@@ -554,7 +554,7 @@ def definite : Exhibit Theory (Form × Scenario) where
           ``DefiniteDescriptions.Theory.outcome]
         proof := ``presup_eq_true_iff },
       { theory := strawsonAssert
-        name := "Strawson, with assertion"
+        name := "Strawson (with assertion)"
         key := "bochvar-1938"
         source := "Strawson's definite, with Bochvar's assertion operator on its clause"
         conditions :=

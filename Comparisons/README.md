@@ -33,9 +33,9 @@ Nothing outside this directory imports a file of it. A comparison may have a sec
 
 ## The explorer
 
-`python3 scripts/gen_explorer_page.py` writes a page with one view for each comparison: its predictions,
-its judgments, where its theories differ, and its definitions and theorems as the files here and the
-studies write them. `Explorer.lean` computes the tables. A comparison gets a view once it has an `Exhibit`
+`python3 scripts/gen_explorer_page.py` writes a page with two views for each comparison: a summary in
+words of its theories, predictions and judgments and of the cases that no judgment decides, and its
+definitions and theorems as the files here and the studies write them. `Explorer.lean` computes the tables. A comparison gets a view once it has an `Exhibit`
 there, which names its theories with their definitions, its cases, its `predict`, the theorem that derives
 `predict` from the models, its judgments as conditions on outcomes, each with the theorem that it comes
 from, what else is proved, and what is not covered.

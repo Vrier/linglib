@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comparisons of theories | Linglib</title>
-<meta name="claude:search" content="A formal reference dashboard on theories in semantics, with one view per topic: bathroom disjunctions, plural definites, definite descriptions, presupposition projection, neg-raising, free choice, knowing who, and counterfactuals. Each view gives the table of predictions, how reported judgments bear on each theory, where theories differ, the Lean definitions and theorem statements, added assumptions, and links to the files. Plain black-on-white tables and code; also called a theory comparison dashboard.">
+<meta name="claude:search" content="An explorer of rival theories in semantics, by topic: bathroom disjunctions, plural definites, definite descriptions, presupposition projection, neg-raising, free choice, knowing who, and counterfactuals. Each topic has a summary in words, with the theories, their predictions, the reported judgments that fit them and the cases still without a judgment, and a second view with the Lean definitions and theorem statements. Also called the theory comparison dashboard.">
 <meta name="description" content="Definitions, predictions, judgments and theorems for rival semantic theories, one topic at a time.">
 <!--SITE_HEAD-->
 <style>
@@ -19,12 +19,18 @@
 .main h3 { font-size: 20px; margin: 36px 0 10px; padding-top: 10px; border-top: 2px solid var(--primary); }
 .main h4 { font-size: 17px; margin: 24px 0 6px; }
 .note { color: var(--secondary); font-size: 14px; font-weight: 400; line-height: 1.5; }
-.topics { display: flex; flex-wrap: wrap; gap: 0 20px; border-bottom: 1px solid var(--tertiary); }
-.main .topics a { padding: 10px 0; }
-.main .topics a[aria-current] { font-weight: 600; text-decoration: none; }
-.contents { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-bottom: 14px; font-size: 14px; }
+.explorer { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 0 40px; align-items: start; }
+.topics { display: flex; flex-direction: column; position: sticky; top: 16px; padding-top: 22px; }
+.main .topics a { padding: 7px 0; line-height: 1.3; text-decoration: none; }
+.main .topics a:hover { text-decoration: underline; }
+.main .topics a[aria-current] { font-weight: 600; }
+.main .lead { font-size: 18px; line-height: 1.5; max-width: 44em; }
+.judgment { margin: 0 0 22px; max-width: 48em; scroll-margin-top: 16px; }
+.judgment p { margin: 0 0 6px; }
+.main .example { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); font-size: 17px; }
+.judgment > :not(.example) { margin-inline-start: 37px; }
+.judgment:target { outline: 2px solid var(--tertiary); outline-offset: 8px; }
 .main h3 { scroll-margin-top: 12px; }
-main section { scroll-margin-top: 100vh; }
 section[hidden] { display: none; }
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 0 0 10px; }
 dt { color: var(--secondary); } dd { margin: 0; }
@@ -34,13 +40,23 @@ dt { color: var(--secondary); } dd { margin: 0; }
 .scroll { overflow-x: auto; margin-bottom: 10px; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.4; }
 th, td { padding: 6px 10px; text-align: start; vertical-align: top; border: 1px solid var(--tertiary); }
-thead th { font-weight: 600; overflow-wrap: normal; } tbody th { font-weight: 400; min-width: 150px; }
-td.v { text-align: center; white-space: nowrap; }
+thead th { font-weight: 600; overflow-wrap: normal; } tbody th { font-weight: 400; }
+td.v { white-space: normal; }
 td.true { background: var(--true); } td.false { background: var(--false); }
 td.both { background: var(--both); } td.gap { background: var(--neither); }
-td.clashes { font-weight: 600; background: var(--false); }
-.wide-text td:not(.v) { min-width: 190px; }
-.wide-text tbody th { min-width: 220px; }
+.text td { min-width: 130px; } .text th { min-width: 150px; }
+.predictions th[scope="row"] { min-width: 150px; padding-inline-start: 24px; } .predictions td { min-width: 100px; }
+.sentence th { background: var(--code-bg); font-size: 16px; }
+.differ > * { font-weight: 600; }
+.examples { gap: 8px 20px; }
+@media (max-width: 760px) {
+  .explorer { display: block; }
+  .topics { position: static; flex-flow: row wrap; gap: 0 18px; padding: 0 0 8px; border-bottom: 1px solid var(--tertiary); }
+  .main .topics a { text-decoration: underline; }
+  .stack thead { display: none; } .stack :is(tr, th, td) { display: block; border: 0; }
+  .stack tr { border: 1px solid var(--tertiary); border-top: 0; } .stack tr:first-child { border-top: 1px solid var(--tertiary); }
+  .examples { display: block; } .examples dd { margin-bottom: 10px; }
+}
 </style>
 </head>
 <body id="top">
@@ -48,8 +64,12 @@ td.clashes { font-weight: 600; background: var(--false); }
 <main class="main">
 <div class="wide">
 <h1>Comparisons of theories</h1>
+<div class="explorer">
 <nav class="topics" aria-label="Topics"><a href="#overview">Overview</a><!--NAV--></nav>
+<div>
 <!--SECTIONS-->
+</div>
+</div>
 </div>
 </main>
 <!--SITE_FOOTER-->
@@ -62,7 +82,7 @@ const show = () => {
   const at = document.getElementById(location.hash.slice(1)), now = at?.closest("main section") ?? sections[0];
   for (const s of sections) s.hidden = s !== now;
   for (const a of document.querySelectorAll(".topics a")) {
-    if (a.hash === `#${now.id}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.hash === `#${now.dataset.topic}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (at && at !== now) at.scrollIntoView(); else scrollTo(0, 0);
 };

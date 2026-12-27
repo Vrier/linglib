@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the explorer, a page of `Comparisons/` with one view for each phenomenon.
+"""Generate the explorer, a page of `Comparisons/` with two views for each phenomenon.
 
-A view gives the definitions of the theories and the statements of the theorems as the Lean files write
-them, the table of predictions, how each reported judgment stands to each theory, and the axioms that
-the theorems rest on. `Comparisons/Explorer.lean` and `Comparisons/CounterfactualsExplorer.lean` compute
+The first is a summary in words: what each theory says, what it predicts, which reported judgments it
+fits, and where theories differ with no judgment reported. The second is its Lean: the definitions and
+the statements of the theorems as the files write them, and the axioms that the theorems rest on. `Comparisons/Explorer.lean` and `Comparisons/CounterfactualsExplorer.lean` compute
 the tables, so run `lake build Comparisons` first. The labels of the assumptions about counterfactuals
 are read from `standing/conditionals.toml`, and the sign-offs of the studies from `checks/`.
 
@@ -167,38 +167,32 @@ class Library:
         return f"{sum((key, i['id']) in self.ledger for i in items)} of {len(items)} items"
 
 
-OUTCOMES = {"true": ("T", "true"), "false": ("F", "false"), "both": ("T, F", "both"),
-            "gap": ("–", "gap")}
+OUTCOMES = {"true": ("true", "true"), "false": ("false", "false"),
+            "both": ("true and false", "both"), "gap": ("neither", "gap")}
 
 
 def outcome(text):
-    """An outcome as a cell: `T`, `F`, both or neither, with `#` where a presupposition fails."""
-    short, kind = OUTCOMES[text.split()[0]]
-    fails = text.endswith("failure")
-    return ("#" if fails and short == "–" else f"{short} #" if fails else short), \
-        f"v {kind}{' failure' if fails else ''}"
-
-
-FIT = {"fits": ("✓", "v fits"), "clashes": ("✗", "v clashes"), "silent": ("not derived", "v note")}
+    """An outcome as a cell. A presupposition can fail with a truth value or without one."""
+    word, kind = OUTCOMES[text.split()[0]]
+    if text.endswith("failure"):
+        word = "presupposition fails" if kind == "gap" else f"{word}, but presupposition fails"
+    return word, f"v {kind}"
 
 
 def fit(f):
-    return FIT[f] if isinstance(f, str) else ("depends", "v note")
+    """How a theory stands to a judgment, in a word."""
+    return {"fits": "fits", "clashes": "doesn't fit", "silent": "not worked out"}[f] if isinstance(f, str) \
+        else "depends"
 
 
 def section(title, body):
     return f"<h3>{title}</h3>\n{body}\n"
 
 
-def with_contents(id, body):
-    """A view with an address for each of its sections and a line of links to them."""
-    links = []
-
-    def mark(m):
-        links.append(f'<a href="#{id}-{len(links) + 1}">{m[1]}</a>')
-        return f'<h3 id="{id}-{len(links)}">{m[1]}</h3>'
-    body = re.sub(r"<h3>(.*?)</h3>", mark, body)
-    return f'<nav class="contents" aria-label="Sections">{"".join(links)}</nav>{body}'
+def view(id, topic, title, body, other):
+    """A view, with a link to the other one of its topic."""
+    return (f'<section id="{id}" data-topic="{topic}"><h2>{esc(title)}</h2>'
+            f'{f"""<p class="note">{other}</p>""" if other else ""}{body}</section>\n')
 
 
 def names_of(x):
@@ -208,7 +202,7 @@ def names_of(x):
 
 
 class Topic:
-    """The view of one comparison of theories."""
+    """The views of one comparison of theories."""
 
     def __init__(self, x, outcomes, lib):
         self.x, self.outcomes, self.lib = x, outcomes, lib
@@ -217,6 +211,12 @@ class Topic:
         self.cases = [(i, c, s) for i, q in enumerate(x["sentences"], 1)
                       for c, s in zip(q["cases"], q["scenarios"])]
         self.plain = [v[0] for v in x["variants"]]
+        self.judged = {c for e in x["evidence"] for c in e["cases"]}
+        groups = {}
+        for t in range(len(self.names)):
+            groups.setdefault(tuple(self.out(t, c) for _, c, _ in self.cases), []).append(t)
+        # Theories with the same outcome in every case share a column.
+        self.groups = list(groups.values())
 
     def label(self, c):
         i, _, s = next(q for q in self.cases if q[1] == c)
@@ -225,74 +225,162 @@ class Topic:
     def out(self, t, c):
         return self.plain[t]["out"][c]
 
+    def differ(self, c):
+        return len({self.out(t, c) for t in range(len(self.names))}) > 1
+
+    def example(self, i):
+        """The number of a judgment, after those of the sentences, linked to it."""
+        n = len(self.x["sentences"]) + i + 1
+        return f'<a href="#{self.id}-{n}">({n})</a>'
+
+    # The summary
+
     def theories(self):
-        blocks = []
-        for t in self.x["theories"]:
-            rows = "".join(f"<dt>{esc(a)}</dt><dd>{prose(b)}</dd>" for a, b in t["conditions"])
-            blocks.append(f'<h4>{esc(t["name"])} <span class="note">{self.lib.cite(t["key"])}</span></h4>'
-                          f'<p>{prose(t["source"][0].upper() + t["source"][1:])}.</p><dl>{rows}</dl>'
-                          + "".join(self.lib.code(n) for n in t["definitions"])
-                          + self.lib.code(t["proof"]))
-        return "".join(blocks)
+        rows = []
+        for i, t in enumerate(self.x["theories"]):
+            conditions = "".join(f'<div><span class="note">{esc(a)}</span> {prose(b)}</div>'
+                                 for a, b in t["conditions"])
+            rows.append([f'<b>{self.names[i]}</b><div class="note">{self.lib.cite(t["key"])}</div>'
+                         f'<div class="note"><a href="#{self.id}-lean-{i + 1}">Lean definition</a></div>',
+                         prose(t["source"][0].upper() + t["source"][1:]) + ".", conditions])
+        return table(["Theory", "In brief", "Truth conditions"], rows, "text stack")
 
     def predictions(self):
+        head = ["", *(",<br>".join(self.names[t] for t in g) for g in self.groups), "Judgments"]
         rows = []
         for i, q in enumerate(self.x["sentences"], 1):
+            form = f' <span class="note">{esc(q["form"])}</span>' if q["form"] else ""
+            rows.append(f'<tr class="sentence"><th colspan="{len(head)}" scope="colgroup">'
+                        f'({i}) <i>{esc(q["text"])}</i>{form}</th></tr>')
             for c, s in zip(q["cases"], q["scenarios"]):
-                differ = len({self.out(t, c) for t in range(len(self.names))}) > 1
-                rows.append([self.label(c), *(outcome(self.outcomes[self.out(t, c)])
-                                              for t in range(len(self.names))),
-                             "yes" if differ else ""])
-        return (table(["Case", *self.names, "Differ"], rows)
-                + '<p class="note">T true, F false, – neither, # presupposition failure.</p>'
-                + self.lib.code(self.x["derivation"]))
+                links = ", ".join(self.example(j) for j, e in enumerate(self.x["evidence"]) if c in e["cases"])
+                cells = "".join('<td class="{1}">{0}</td>'.format(*outcome(self.outcomes[self.out(g[0], c)]))
+                                for g in self.groups)
+                rows.append(f'<tr{" class=" + chr(34) + "differ" + chr(34) if self.differ(c) else ""}>'
+                            f'<th scope="row">{esc(s)}</th>{cells}'
+                            f'<td>{links or ("none" if self.differ(c) else "")}</td></tr>')
+        top = "".join(f'<th scope="col">{h}</th>' for h in head)
+        shared = [listed([self.names[t] for t in g]) for g in self.groups if len(g) > 1]
+        return (f'<div class="scroll"><table class="predictions"><thead><tr>{top}</tr></thead>'
+                f'<tbody>{"".join(rows)}</tbody></table></div>'
+                '<p class="note">The theories differ in the rows in bold.'
+                + "".join(f" {g} predict the same in every row." for g in shared)
+                + (' “Neither” is a truth-value gap.' if any("gap" in self.outcomes[o].split()
+                   and not self.outcomes[o].endswith("failure") for v in self.plain for o in v["out"]) else "")
+                + "</p>")
+
+    def condition(self, text):
+        """What a fit depends on, with the outcomes it quotes in the words of the table."""
+        words = {f'"{o}"': f"<i>{outcome(o)[0]}</i>" for o in self.outcomes}
+        return re.sub(r'"[^"]*"', lambda m: words.get(m[0], esc(m[0])), text)
 
     def judgments(self):
-        rows = []
+        blocks = []
         for i, e in enumerate(self.x["evidence"]):
-            rows.append([f'J{i + 1}. <i>{esc(e["sentence"])}</i><div class="note">{self.lib.cite(e["key"], e["place"])}</div>',
-                         prose(e["report"]),
-                         f'{prose(e["bearing"])}<div>{self.lib.name(e["proof"], short=True)}</div>',
-                         *(fit(v["fit"][i]) for v in self.plain)])
-        notes = [f'{self.names[t]} fits J{i + 1} only if {esc(v["fit"][i]["onlyIf"])}.'
-                 for i, e in enumerate(self.x["evidence"]) for t, v in enumerate(self.plain)
-                 if isinstance(v["fit"][i], dict)]
-        return (table(["Sentence", "Reported", "What fitting it takes", *self.names], rows, "wide-text")
-                + "".join(f'<p class="note">{n}</p>' for n in notes))
+            n = len(self.x["sentences"]) + i + 1
+            stand = {}
+            for name, v in zip(self.names, self.plain):
+                f = v["fit"][i]
+                stand.setdefault(fit(f), []).append(
+                    f'{name}, only if {self.condition(f["onlyIf"])}' if isinstance(f, dict) else name)
+            rows = "".join(f"<dt>{word[0].upper() + word[1:]}</dt><dd>{'; '.join(stand[word])}</dd>"
+                           for word in sorted(stand, key=lambda w: (w != "fits", w != "doesn't fit")))
+            blocks.append(f'<div class="judgment" id="{self.id}-{n}"><p class="example"><span>({n})</span> '
+                          f'<span><i>{esc(e["sentence"])}</i> <span class="note">{self.lib.cite(e["key"], e["place"])}'
+                          f'</span></span></p><p><b>Reported:</b> {prose(e["report"])}</p><dl>{rows}</dl>'
+                          f'<p class="note">{prose(e["bearing"])}</p></div>')
+        return "".join(blocks)
 
-    def separations(self):
-        """For each two theories, the cases in which they differ."""
-        judged = {c for e in self.x["evidence"] for c in e["cases"]}
-        rows = []
-        for a, b in combinations(range(len(self.names)), 2):
-            cases = [c for _, c, _ in self.cases if self.out(a, c) != self.out(b, c)]
-            show = lambda cs: "; ".join(self.label(c) for c in cs) or "none"  # noqa: E731
-            rows.append([f"{self.names[a]} / {self.names[b]}", show([c for c in cases if c in judged]),
-                         show([c for c in cases if c not in judged])])
-        return table(["Theories", "They differ on, with a judgment above", "They differ on, with no judgment in Linglib"], rows)
+    def untested(self):
+        """The cases in which theories differ and no judgment is reported, with what each predicts."""
+        items = []
+        for i, c, s in self.cases:
+            if not self.differ(c) or c in self.judged:
+                continue
+            values = {}
+            for t, name in enumerate(self.names):
+                values.setdefault(outcome(self.outcomes[self.out(t, c)])[0], []).append(name)
+            items.append(f'<li><i>{esc(self.x["sentences"][i - 1]["text"])}</i> ({self.label(c)})<br>'
+                         + "; ".join(f"<b>{v}</b> for {listed(ns)}" for v, ns in values.items()) + "</li>"
+                         if len(self.x["sentences"]) == 1 else
+                         f'<li>({i}) <i>{esc(self.x["sentences"][i - 1]["text"])}</i> Scenario: {esc(s)}.<br>'
+                         + "; ".join(f"<b>{v}</b> for {listed(ns)}" for v, ns in values.items()) + "</li>")
+        return f'<ul>{"".join(items)}</ul>' if items else \
+            "<p>None. Linglib has a judgment for every case in which these theories differ.</p>"
+
+    def changes(self, i):
+        """What an added assumption does to the fit of each theory, for theories where it does something."""
+        effects = {}
+        plural = {"now fits": "now fit", "no longer fits": "no longer fit", "cannot fit": "cannot fit"}
+        for t, vs in enumerate(self.x["variants"]):
+            v = next((v for v in vs if v["add"] == [i]), None)
+            if not v:
+                continue
+            pairs = [(self.example(j), old, new) for j, (old, new) in
+                     enumerate(zip(self.plain[t]["fit"], v["fit"])) if old != new]
+            parts = [("now fits", [e for e, _, new in pairs if new == "fits"]),
+                     ("no longer fits", [e for e, old, new in pairs if new == "clashes" and old == "fits"]),
+                     ("cannot fit", [e for e, old, new in pairs if new == "clashes" and old != "fits"])]
+            change = tuple((word, listed(es)) for word, es in parts if es)
+            if change:
+                effects.setdefault(change, []).append(self.names[t])
+        return [f"<b>{listed(ns)}</b> " + ", and ".join(f"{plural[w] if len(ns) > 1 else w} {es}" for w, es in change)
+                for change, ns in effects.items()]
 
     def additions(self):
+        rows = [[f'{esc(a["name"][0].upper() + a["name"][1:])}<div class="note">{prose(a["source"])}</div>',
+                 "".join(f"<div>{text}.</div>" for text in self.changes(i))]
+                for i, a in enumerate(self.x["additions"]) if self.changes(i)]
+        if not rows:
+            return ""
+        return section("If an assumption is added", table(["Assumption", "What changes"], rows, "text")
+                       + f'<p class="note">Computed from the predictions above. The <a href="#{self.id}-lean">Lean '
+                         "view</a> says which are also proved of a theory's own model.</p>")
+
+    def body(self):
+        x, lib = self.x, self.lib
+        items = lambda xs: "<ul>" + "".join(f"<li>{prose(i)}</li>" for i in xs) + "</ul>"  # noqa: E731
+        return (f'<p class="lead">{prose(x["issue"])}</p>'
+                + section("The theories", self.theories())
+                + section("What they predict", self.predictions())
+                + section("What speakers report", self.judgments())
+                + section("Differences with no judgment yet", self.untested())
+                + self.additions()
+                + section("Also proved", "<ul>" + "".join(
+                    f'<li>{prose(r["text"])} <span class="note">{lib.name(r["proof"], short=True)}</span></li>'
+                    for r in x["results"]) + "</ul>")
+                + section("What this comparison assumes", items(x["assumed"]))
+                + section("What it leaves out", items(x["missing"])))
+
+    # The Lean
+
+    def code(self):
+        blocks = []
+        proofs = [t["proof"] for t in self.x["theories"]]
+        for i, t in enumerate(self.x["theories"], 1):
+            blocks.append(f'<h4 id="{self.id}-lean-{i}">{esc(t["name"])} <span class="note">'
+                          f'{self.lib.cite(t["key"])}</span></h4>'
+                          + "".join(self.lib.code(n) for n in t["definitions"])
+                          + (self.lib.code(t["proof"]) if proofs.count(t["proof"]) == 1 else ""))
+        shared = [n for n in dict.fromkeys(proofs) if proofs.count(n) > 1]
+        return "".join(blocks) + (("<h4>The truth conditions of several theories</h4>"
+                                   + "".join(self.lib.code(n) for n in shared)) if shared else "")
+
+    def additions_table(self):
         rows = []
         for i, a in enumerate(self.x["additions"]):
             for t, vs in enumerate(self.x["variants"]):
                 v = next((v for v in vs if v["add"] == [i]), None)
+                proof = next((d["proof"] for d in a["derived"] if d["theory"] == t), None)
                 if not v:
                     continue
                 changed = [f"{self.label(c)}: {outcome(self.outcomes[self.out(t, c)])[0]} to "
                            f"{outcome(self.outcomes[v['out'][c]])[0]}"
                            for _, c, _ in self.cases if v["out"][c] != self.out(t, c)]
-                word = lambda f: fit(f)[0]  # noqa: E731
-                fits = [f"J{j}: {word(old)} to {word(new)}" for j, (old, new) in
-                        enumerate(zip(self.plain[t]["fit"], v["fit"]), 1) if old != new]
-                proof = next((d["proof"] for d in a["derived"] if d["theory"] == t), None)
-                if not (changed or fits or proof):
-                    continue
-                rows.append([f'{esc(a["name"])}<div class="note">{prose(a["source"])}</div>', self.names[t],
-                             "<br>".join(changed) or "nothing", "<br>".join(fits) or "nothing",
-                             self.lib.name(proof, short=True) if proof else "computed on the table only"])
-        return table(["Assumption", "Added to", "Outcomes that change", "Judgments that change",
-                      "In the theory's own model"], rows, "wide-text") \
-            + '<p class="note">An assumption that changes nothing for a theory is listed only if that is proved of its model.</p>'
+                if changed or proof:
+                    rows.append([esc(a["name"]), self.names[t], "<br>".join(changed) or "nothing",
+                                 self.lib.name(proof, short=True) if proof else "computed on the table only"])
+        return table(["Assumption", "Theory", "Outcomes that change", "Proved of the theory's model"], rows, "text")
 
     def files(self):
         rows = [["Comparison", self.lib.file(self.x["file"].removesuffix(".lean").replace("/", ".")), ""]]
@@ -303,34 +391,30 @@ class Topic:
                          or "stated in the comparison", self.lib.signed(t["key"])])
         return table(["", "File", "Signed off against the paper"], rows)
 
-    def body(self):
+    def lean_body(self):
         x, lib = self.x, self.lib
         proved = {*(q["proof"] for q in x["theories"] + x["evidence"] + x["results"]), x["derivation"],
                   x["scenarios"][1]}
-        items = lambda xs: "<ul>" + "".join(f"<li>{prose(i)}</li>" for i in xs) + "</ul>"  # noqa: E731
-        sentences = "<ol>" + "".join(
-            f'<li><i>{esc(q["text"])}</i>{f" {esc(q["form"])}" if q["form"] else ""}</li>'
-            for q in x["sentences"]) + "</ol>"
-        return (f'<p>{prose(x["issue"])}</p><p class="note">{lib.axioms(sorted(proved))}</p>'
-                + section("Predictions", sentences + self.predictions())
-                + section("Judgments", self.judgments())
-                + section("Where the theories differ", self.separations())
-                + section("Theories", self.theories())
+        return (f"<p>{lib.axioms(sorted(proved))}</p>"
+                + section("Theories", self.code())
                 + section("Scenarios", "".join(lib.code(n) for n in x["scenarios"]))
-                + (section("Added assumptions", self.additions()) if x["additions"] else "")
+                + section("The predictions follow from the models", lib.code(x["derivation"]))
+                + section("Judgments", "".join(
+                    f'<p>{self.example(i)} <i>{esc(e["sentence"])}</i></p>{lib.code(e["proof"])}'
+                    for i, e in enumerate(x["evidence"])))
                 + section("Further theorems", "".join(
                     f'<p>{prose(r["text"])}</p>{lib.code(r["proof"])}' for r in x["results"]))
-                + section("Assumed by the comparison", items(x["assumed"]))
-                + section("Not covered", items(x["missing"]))
+                + (section("Added assumptions", self.additions_table()) if x["additions"] else "")
                 + section("Files", self.files()))
 
     def row(self):
         fits = [n for n, v in zip(self.names, self.plain) if all(f == "fits" for f in v["fit"])]
-        open_ = sum(len({self.out(t, c) for t in range(len(self.names))}) > 1
-                    and not any(c in e["cases"] for e in self.x["evidence"]) for _, c, _ in self.cases)
-        return [f'<a href="#{self.id}">{esc(self.title)}</a>', "; ".join(self.names),
-                str(len(self.cases)), str(len(self.x["evidence"])),
-                "; ".join(fits) or "none", str(open_)]
+        untested = sum(self.differ(c) and c not in self.judged for _, c, _ in self.cases)
+        count = f"all {len(fits)}" if len(fits) == len(self.names) else \
+            f'{"; ".join(fits) or "none"} <span class="note">of {len(self.names)}</span>'
+        return [f'<a href="#{self.id}"><b>{esc(self.title)}</b></a>'
+                f'<div><i>{esc(self.x["sentences"][0]["text"])}</i></div>',
+                prose(self.x["issue"]), count, str(untested)]
 
 
 CLAUSES = ["Conditional.variablyStrictImp", "Conditional.might"]
@@ -356,6 +440,7 @@ class Counterfactuals:
             m |= weak if m & center else 0
             m |= limit if m & unique else 0
             return m | center if m & unique and m & weak else m
+        self.closure = closure
         self.columns = sorted((m for m in range(1 << n) if closure(m) == m), key=lambda m: (m & 12, m))
         self.whose = {weak | center: "Lewis", (1 << n) - 1: "Stalnaker"}
 
@@ -386,7 +471,7 @@ class Counterfactuals:
         return (table(head, rows)
                 + '<p class="note">● assumed or implied, ✓ valid, blank not valid. A column is a choice of assumptions, '
                   "and choices that imply the same ones share a column.</p>" + self.lib.code(self.x["proof"])
-                + self.lib.code("Counterfactuals.Follows") + self.lib.code(self.x["centeringProof"]))
+                + self.lib.code(self.x["centeringProof"]))
 
     def countermodels(self):
         def worlds(mask):
@@ -404,43 +489,95 @@ class Counterfactuals:
                                  zip(self.x["assumptions"], e["satisfies"]) if ok])])
         return (table(["Fails", "Closeness to @", "Propositions", "Closest worlds", "Satisfies"], rows)
                 + "<p>Conjoining infinitely many consequents has no finite countermodel. It fails for "
-                  "<i>if this line were over an inch long</i>, where every length over an inch has a closer one.</p>"
-                + self.lib.code(self.x["closestProof"]))
+                  "<i>if this line were over an inch long</i>, where every length over an inch has a closer one.</p>")
 
     def label(self, decl):
-        """What the surveys say of a definition or assumption, from `standing/`."""
+        """What the label of a definition or assumption is, and who accepts or rejects it."""
         i, cite = self.standing[decl], self.lib.cite
         parts = [f'{esc(i["label"].capitalize())}{"" if "rfc" in i else " (proposed)"}.']
         parts += [f"{word} by {listed([cite(k) for k in i[key]])}."
                   for word, key in (("Accepted", "accept"), ("Rejected", "reject")) if i.get(key)]
+        return " ".join(parts)
+
+    def survey(self, decl):
+        """What the surveys say of it, from `standing/`."""
+        i, cite = self.standing[decl], self.lib.cite
         surveys = "".join(f'<li>{cite(q["key"], q["at"])}: {prose(q["says"])}</li>' for q in i.get("survey", []))
-        return (f'<p>{prose(i["says"])}</p><p>{" ".join(parts)} {prose(i.get("notes", ""))}</p>'
-                f'<ul class="note">{surveys}</ul>')
+        return f'<p>{self.label(decl)} {prose(i.get("notes", ""))}</p><ul class="note">{surveys}</ul>'
+
+    def needs(self, i):
+        """The weakest choices of assumptions that make an inference valid, as indices of `columns`."""
+        valid = [m for m in self.columns if self.follows[m][i]]
+        return [m for m in valid if not any(k != m and k & m == k for k in valid)]
+
+    def inferences(self):
+        def words(i):
+            needs = self.needs(i)
+            if not needs:
+                return "fails whatever is assumed"
+            return "; or ".join(self.choice(m) for m in needs)
+        yes = lambda ok: ("valid", "v true") if ok else ("not valid", "v false")  # noqa: E731
+        whose = {w: m for m, w in self.whose.items()}
+        rows = []
+        for i in sorted(range(len(self.x["inferences"])),
+                        key=lambda i: (len(self.needs(i)) == 0, self.needs(i))):
+            p = self.x["inferences"][i]
+            rows.append([f'<b>{esc(p["name"])}</b><div>{esc(self.schema(p))}</div>', words(i),
+                         yes(self.follows[whose["Lewis"]][i]), yes(self.follows[whose["Stalnaker"]][i])])
+        return table(["Inference", "Needs", "Lewis", "Stalnaker"], rows, "text")
+
+    def choice(self, m):
+        """A choice of assumptions, without those that the others imply."""
+        kept = m
+        for i in range(len(self.x["assumptions"])):
+            if kept >> i & 1 and self.closure(kept & ~(1 << i)) == m:
+                kept &= ~(1 << i)
+        return listed([esc(a["name"]) for i, a in enumerate(self.x["assumptions"]) if kept >> i & 1]) or "none"
 
     def body(self):
+        x, lib = self.x, self.lib
+        examples = "".join(
+            f'<dt>{esc(p["name"])}</dt><dd>{prose(p["example"])}{" " + lib.cite(p["key"]) if p["key"] else ""}</dd>'
+            for p in x["inferences"] if p["example"])
+        assumptions = [[f'<b>{esc(a["name"])}</b>', f'{prose(self.standing[a["decl"]]["says"])}<div class="note">{prose(a["condition"])}</div>',
+                        self.label(a["decl"])]
+                       for a in x["assumptions"]]
+        return ('<p class="lead">Which inferences with <i>would</i>-counterfactuals are valid depends on what is assumed '
+                "about similarity between worlds.</p>"
+                + section("The assumptions", table(["Assumption", "Says", "Status"], assumptions, "text")
+                          + "<p>Centering implies weak centering. Uniqueness implies the Limit Assumption and, with weak "
+                            'centering, implies centering.</p><p class="note">The labels are proposals drawn from '
+                            "surveys, and nobody has signed them off.</p>")
+                + section("Which inferences need which assumptions", self.inferences()
+                          + '<p class="note">Lewis has centering. Stalnaker has all four. ⊢ is read as “so”.</p>')
+                + section("Examples", f'<dl class="examples">{examples}</dl>')
+                + section("Countermodels", '<p>One for each inference that can fail. @ is the actual world and the others are '
+                          "numbered. &lt; is closer to @, and ~ equally close.</p>" + self.countermodels())
+                + section("What this comparison assumes",
+                          "<ul><li>Closeness ranks any two worlds, possibly as equally close. "
+                          "If it did not, rational strengthening could fail.</li><li>Every world is accessible from "
+                          "every other.</li><li><i>Might</i> is the dual of <i>would</i>, which Stalnaker "
+                          "rejects.</li></ul>"))
+
+    def lean_body(self):
         lib, x = self.lib, self.x
         proofs = [x[k] for k in ("proof", "closestProof", "centeringProof", "totalityProof")]
-        examples = [[esc(p["name"]), prose(p["example"]), lib.cite(p["key"]) if p["key"] else ""]
-                    for p in x["inferences"] if p["example"]]
-        return ("<p>Which inferences with <i>would</i>-counterfactuals each choice of assumptions about similarity "
-                f'makes valid.</p><p class="note">{lib.axioms(proofs)}</p>'
-                + section("Assumptions and inferences", self.matrix())
-                + section("Countermodels", self.countermodels())
-                + section("Examples", table(["Inference", "Example", "Source"], examples, "wide-text"))
-                + section("Semantics", "".join(self.label(d) + lib.code(d) for d in CLAUSES)
-                          + lib.code("Counterfactuals.would"))
+        return (f"<p>{lib.axioms(proofs)}</p>"
+                + section("Semantics", "".join(f'<p>{prose(self.standing[d]["says"])}</p>{self.survey(d)}{lib.code(d)}'
+                                               for d in CLAUSES) + lib.code("Counterfactuals.would"))
                 + section("Assumptions", "".join(
-                    f'<h4>{esc(a["name"])}</h4><p>{prose(a["condition"])}</p>{self.label(a["decl"])}{lib.code(a["decl"])}'
-                    for a in x["assumptions"]) + lib.code("Counterfactuals.Assumption.Holds"))
-                + section("Inferences", lib.code("Counterfactuals.Inference.Holds"))
-                + section("Assumed throughout", "<ul><li>Closeness ranks any two worlds, possibly as equally close. "
-                          "If it did not, rational strengthening could fail.</li><li>Every world is accessible from "
-                          "every other.</li><li><i>Might</i> is the dual of <i>would</i>.</li></ul>"
-                          + lib.code(x["totalityProof"]))
+                    f'<h4>{esc(a["name"])}</h4><p>{prose(a["condition"])}</p>{self.survey(a["decl"])}'
+                    f'{lib.code(a["decl"])}' for a in x["assumptions"])
+                    + lib.code("Counterfactuals.Assumption.Holds"))
+                + section("Inferences", lib.code("Counterfactuals.Inference.Holds")
+                          + lib.code("Counterfactuals.Follows"))
+                + section("Every choice of assumptions", self.matrix())
+                + section("Closest worlds and totality", lib.code(x["closestProof"]) + lib.code(x["totalityProof"]))
                 + section("Files", table(["", "File"], [
                     ["Comparison", lib.file("Comparisons.Counterfactuals")],
                     ["Semantics", lib.file("Linglib.Semantics.Conditionals.VariablyStrict")],
-                    ["Labels", f'<a href="{lib.base}/standing/conditionals.toml"><code>standing/conditionals.toml</code></a>']])))
+                    ["Labels", f'<a href="{lib.base}/standing/conditionals.toml">'
+                               "<code>standing/conditionals.toml</code></a>"]])))
 
 
 STANDALONE = """<style>
@@ -481,18 +618,22 @@ def main():
     views = [Topic(x, topics["outcomes"], lib) for x in topics["exhibits"]]
     counterfactuals = Counterfactuals(similarity, lib)
 
-    overview = table(["Topic", "Theories", "Cases", "Judgments", "Fit all of them", "Differ, no judgment"],
-                     [v.row() for v in views])
-    x = similarity
-    overview += (f'<p><a href="#counterfactuals">Counterfactuals</a> compares {len(x["assumptions"])} assumptions about '
-                 f'similarity by {len(x["inferences"])} inferences.</p>'
-                 '<p class="note">Definitions and statements are copied from the Lean files. A variable that one does '
-                 'not introduce is declared earlier in its file, which its name links to. Prose beside them is a '
-                 'paraphrase that Lean does not check.</p>')
+    overview = ('<p class="lead">Rival theories of one phenomenon, run on the same sentences and scenarios in Lean and '
+                "set against published judgments.</p>"
+                + table(["Topic", "What is at issue", "Fit every judgment", "Differences with no judgment"],
+                        [v.row() for v in views], "text")
+                + '<p>For counterfactuals the comparison is of assumptions: <a href="#counterfactuals">which inferences '
+                  "need which assumptions about similarity</a>.</p>"
+                + '<p class="note">Predictions are derived in Lean from each theory\'s model. The prose is a paraphrase '
+                  "that Lean does not check. Each topic has a second view with its definitions and theorems, copied "
+                  "from the Lean files. A variable that one of them does not introduce is declared earlier in its "
+                  "file.</p>")
     views.append(counterfactuals)
     nav = "".join(f'<a href="#{v.id}">{esc(v.title)}</a>' for v in views)
-    sections = f'<section id="overview"><h2>Overview</h2>{overview}</section>' + "".join(
-        f'<section id="{v.id}"><h2>{esc(v.title)}</h2>{with_contents(v.id, v.body())}</section>' for v in views)
+    sections = view("overview", "overview", "Overview", overview, "") + "".join(
+        view(v.id, v.id, v.title, v.body(), f'<a href="#{v.id}-lean">Definitions and theorems in Lean</a>')
+        + view(f"{v.id}-lean", v.id, f"{v.title}: definitions and theorems", v.lean_body(),
+               f'<a href="#{v.id}">Back to the summary</a>') for v in views)
 
     template = TEMPLATE.read_text(encoding="utf-8")
     page = (standalone(template, sha, args.repo) if args.standalone
