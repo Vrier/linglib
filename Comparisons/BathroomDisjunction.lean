@@ -54,8 +54,10 @@ is.
   version (`hofmannExhOutcome`). It then agrees with Elliott's exhaustive assertion and with Chatain
   in every model (`Theory.outcome_hofmannExh_eq_chatain`).
 
-The choice of that alternative is an assumption of this file, and so is what makes the strengthened
-sentence false. As in Elliott's theory, it is false where the alternative is true and the sentence is
+The column depends on whether *there is a bathroom, and it isn't upstairs* is considered to be an
+alternative. `Comparisons/BathroomAlternatives.lean` tests this against theories of alternatives: it is
+one, and can be excluded, on structural theories with an Atomicity constraint, and it cannot be
+excluded without that constraint. What makes the strengthened sentence false is a further assumption. As in Elliott's theory, it is false where the alternative is true and the sentence is
 not. If it were false wherever its strengthened reading is not true, it would be false in the mixed
 scenario.
 
@@ -189,7 +191,8 @@ theorem existsUnique_holds (b u : E → Prop) : ∃! s : Scenario, s.Holds b u :
 
 /-! ### Strengthening Hofmann's theory
 
-This is an extension of the theory of [hofmann-2025], not a part of it. -/
+This is an extension of the theory of [hofmann-2025], not a part of it. It depends on whether *there is
+a bathroom, and it isn't upstairs* is considered to be an alternative. -/
 
 section Extension
 
@@ -622,7 +625,7 @@ def exhNegation : Addition Theory Scenario where
 Hofmann's version is worked out. -/
 def exhElsewhere : Addition Theory Scenario where
   name := "exhaustive assertion against \"there is a bathroom, and it isn't upstairs\""
-  source := "this comparison"
+  source := "this comparison; depends on whether that sentence is an alternative"
   act s := .exhaustAgainst (isElsewhere s)
   appliesTo := [hofmann]
 

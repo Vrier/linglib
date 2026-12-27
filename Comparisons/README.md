@@ -27,4 +27,5 @@ has no place there, and whether it belongs here is an open question.
   one theory into another, and which decide whether a theory fits the experiment. A finding worth
   keeping is then proved of the models, since the search only reads the table.
 
-Nothing imports a file of this directory.
+Nothing outside this directory imports a file of it. A comparison may have a second file, as
+`BathroomAlternatives.lean` is one for `BathroomDisjunction.lean`.
