@@ -219,6 +219,9 @@ create false dependency edges.
   `feat(Studies): formalize Jenks 2018 definiteness`.
 - Put the longer story in the PR description; declare cross-PR
   dependencies with a `Depends on #NNNN` line.
+- A change to a shared definition, or to how theories are compared, starts
+  with a short RFC. See [`rfcs/README.md`](rfcs/README.md) (draft), which
+  also describes who reviews what.
 
 If you're not sure whether a contribution makes sense, open an issue
 first to discuss. Substantive feedback on direction is welcome before
