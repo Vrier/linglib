@@ -70,3 +70,10 @@ lean_exe checkClosure where
   root := `CheckClosure
   srcDir := "scripts/checks"
   supportInterpreter := true
+
+/-- The theorems that state a labelled definition or assumption, read by `scripts/standing.py`
+    to say what follows from the assumptions one accepts (`standing/`). -/
+lean_exe standing where
+  root := `Standing
+  srcDir := "scripts/standing"
+  supportInterpreter := true

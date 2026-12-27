@@ -21,7 +21,7 @@ existing files in the same area.
    build on every PR. `sorry`s in the codebase
    are intentional placeholders for in-progress proofs.
 
-## Three entry points
+## Four entry points
 
 ### Formalize a paper
 
@@ -59,6 +59,12 @@ represented (most non-Indo-European languages outside our existing
 sample), a small contribution here goes a long way. See an existing
 language (e.g. the files under `Linglib/Languages/English/`) for the
 schema.
+
+### Say what is standard and what is contested
+
+The files in `standing/` label definitions and assumptions as standard
+or contested, with the evidence, and `scripts/standing.py` lists what
+follows from the assumptions you accept. See `standing/README.md`.
 
 ### Report a problem
 
