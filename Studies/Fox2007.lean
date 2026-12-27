@@ -999,8 +999,8 @@ section Outcome
 
 variable (R : SetRel W W) (a b : Set W) (w : W)
 
-/-- The outcome of *you may `a` or `b`* at a world: verified where the doubly exhaustified sentence is
-true and falsified where its literal meaning is false. -/
+/-- The outcome of *you may `a` or `b`* at a world: verified where the doubly exhaustified sentence
+is true and falsified where its literal meaning is false. -/
 noncomputable def mayOutcome : Outcome :=
   .ofProps True (w ∈ exhIter (sauerlandAlt R.preimage a b) 2 (R.preimage (a ∪ b)))
     (w ∉ R.preimage (a ∪ b))
@@ -1025,8 +1025,8 @@ theorem mayOutcome_eq (ha : (R.preimage a \ R.preimage b).Nonempty)
   rw [mayOutcome, h, SetRel.preimage_union]
   simp only [mem_sdiff, mem_inter_iff, mem_union, not_or]
 
-/-- Where the strongest of a set of alternatives is `p`, and each other alternative can be true while
-every alternative that it does not entail is false, iterating exhaustification adds nothing to
+/-- Where the strongest of a set of alternatives is `p`, and each other alternative can be true
+while every alternative that it does not entail is false, iterating exhaustification adds nothing to
 `p`. -/
 theorem exhIter_two_eq_self {C : Set (Set W)} {p : Set W} (hp : p ∈ C) (h : ∀ q ∈ C, p ⊆ q)
     (hne : ∀ q ∈ C, (exh C q).Nonempty) : exhIter C 2 p = p := by

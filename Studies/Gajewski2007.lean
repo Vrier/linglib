@@ -528,8 +528,8 @@ theorem finite_boundary :
 section Outcome
 
 open Classical in
-/-- The outcome of *a thinks that `p`* at a world. Where the excluded middle is false the sentence is
-a presupposition failure. -/
+/-- The outcome of *a thinks that `p`* at a world. Where the excluded middle is false the sentence
+is a presupposition failure. -/
 noncomputable def thinkOutcome (R H : SetRel W W) (p : Set W) (w : W) : Outcome :=
   let v := box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w
   .ofProps (v ≠ .undefined) (v = .true) (v = .false)

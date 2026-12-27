@@ -45,8 +45,10 @@ two.
   experiment on it. Linglib has no judgment on it for free choice, so it is a case to test.
 * Whether the permission is true of someone allowed to have both together also separates them, but
   this turns on an auxiliary assumption, whether *you may have cake and ice cream* is a relevant
-  alternative. Del Pinal, Bassi and Sauerland leave it out, and with it in their sentence is not true
-  there either (`not_true_of_relevant`).
+  alternative. Del Pinal, Bassi and Sauerland leave it out, and with it in, their sentence is not
+  true there either (`not_true_of_relevant`). Linglib's entry for Simons's *Jane may sing
+  or dance* notes that its free choice reading is compatible with permission to do both, which fits
+  leaving the alternative out.
 
 ## Implementation notes
 
@@ -56,13 +58,14 @@ Aloni it is verified and falsified where the state of the world alone supports a
 enriched sentence. The models of that study have finitely many worlds accessible from each, so the
 comparison does too.
 
-Geurts's account is not a column. It says what a speaker believes who utters the sentence, with *may*
-quantifying over the speaker's own beliefs, and does not give the sentence a value at a world where
-the permissions are settled.
+Geurts's account is not a column. It says what a speaker believes who utters the sentence, with
+*may* quantifying over the speaker's own beliefs, and does not give the sentence a value at a world
+where the permissions are settled.
 
 ## TODO
 
-* Wide-scope disjunction, *you may have cake or you may have ice cream*, which Aloni's theory covers.
+* Wide-scope disjunction, *you may have cake or you may have ice cream*, which Aloni's theory
+  covers.
 * Free choice under quantifiers and negative factives.
 
 ## References
@@ -72,6 +75,7 @@ the permissions are settled.
 * [delpinal-bassi-sauerland-2024]
 * [fox-2007]
 * [geurts-2010]
+* [simons-2005]
 -/
 
 @[expose] public section
@@ -264,8 +268,8 @@ theorem not_separates_mayNot : ∀ s ≠ Scenario.justOne, ∀ t t', ¬ Separate
 
 end Theory
 
-/-- If the conjunctive alternative is relevant, the sentence of Del Pinal, Bassi and Sauerland is not
-true where both options are allowed together. -/
+/-- If the conjunctive alternative is relevant, the sentence of Del Pinal, Bassi and Sauerland is
+not true where both options are allowed together. -/
 theorem not_true_of_relevant {R : SetRel W W} (hF : FreeChoiceWitnesses R a b)
     (h : Scenario.together.Holds R a b w) :
     pexᴵᴱ⁺ᴵᴵ (fcAlts R a b) (R.preimage (a ∪ b)) (fcAlts R a b) w ≠ .true := by

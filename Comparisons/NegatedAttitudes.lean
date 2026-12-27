@@ -8,12 +8,13 @@ public import Studies.TheilerEtAl2019
 /-!
 # Three theories of neg-raising
 
-*Bill doesn't think that Mary left* conveys that Bill thinks she didn't. Gajewski derives this from a
-presupposition of *think* that its subject has an opinion, which Theiler, Roelofsen and Aloni recast
-for complements that may be questions, and Romoli derives it as a scalar implicature. This file runs
-the three on the same scenarios. There are three, Bill thinks that Mary left, he thinks that she
-didn't, or he has no opinion, and every world where Bill's beliefs are consistent is in exactly one.
-The theories agree wherever Bill has an opinion. Where he has none they say the following.
+*Bill doesn't think that Mary left* conveys that Bill thinks she didn't. Gajewski derives this from
+a presupposition of *think* that its subject has an opinion, which Theiler, Roelofsen and Aloni
+recast for complements that may be questions, and Romoli derives it as a scalar implicature. This
+file runs the three on the same scenarios. There are three, Bill thinks that Mary left, he thinks
+that she didn't, or he has no opinion, and every world where Bill's beliefs are consistent is in
+exactly one. The theories agree wherever Bill has an opinion. Where he has none they say the
+following.
 
 | Sentence | Gajewski | Theiler, Roelofsen and Aloni | Romoli |
 |---|---|---|---|
@@ -29,9 +30,9 @@ separates the first two theories, which differ on complements that are questions
 * Whether *Bill thinks that Mary left* is false of someone with no opinion, or neither true nor
   false, separates the two kinds of theory. Linglib has no reported judgment on this, so it is a
   case to test and not one that is settled here.
-* Two neg-raising predicates under one negation decide on data that Linglib has. The negation reaches
-  the lower complement through *believe* over *want* on both theories, and through *want* over
-  *believe* only on Romoli's (`lowers_iff`). Given that a strict polarity item needs an
+* Two neg-raising predicates under one negation decide on data that Linglib has. The negation
+  reaches the lower complement through *believe* over *want* on both theories, and through *want*
+  over *believe* only on Romoli's (`lowers_iff`). Given that a strict polarity item needs an
   anti-additive environment, Gajewski's account predicts that *I don't believe John wanted Harry to
   die until tomorrow* is acceptable and *I don't want John to believe Harry died until yesterday* is
   not, as he reports after Horn. Romoli's alternatives alone predict both to be acceptable
