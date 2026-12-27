@@ -37,3 +37,8 @@ draws a situation, accepts judgments, adds assumptions and sees which theories s
 `python3 scripts/gen_explorer_page.py` writes the page. A new comparison is shown there once it has an
 `Exhibit`: its cases, its `predict`, the theorem that derives `predict` from the models, and its
 judgments as conditions on outcomes, each with the theorem that it comes from.
+
+`Counterfactuals.lean` compares assumptions instead of theories: it settles which inferences with
+counterfactuals each choice of assumptions about similarity makes valid.
+`CounterfactualsExplorer.lean` computes the data of its page, and
+`python3 scripts/gen_counterfactuals_page.py` writes it.

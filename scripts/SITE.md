@@ -39,6 +39,10 @@ rests on, next to its control. Its colors are the outcomes of a sentence, each w
 it. The page is not in `MENU` or in the docs workflow yet. `--standalone` leaves out the site's menu,
 for a copy read elsewhere.
 
+`gen_counterfactuals_page.py` writes `/counterfactuals/` in the same way, from
+`Comparisons/CounterfactualsExplorer.lean` and the labels in `standing/conditionals.toml`. The two
+pages share `explorer_page/explorer.css`.
+
 ## The text pages
 
 A file that has a text is read at its address in the API docs, in place of the page there:

@@ -26,16 +26,17 @@ import gen_bibliography_page as bibliography  # noqa: E402
 import site_shell  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "scripts" / "explorer_page" / "template.html"
+PAGES = ROOT / "scripts" / "explorer_page"
+TEMPLATE = PAGES / "template.html"
 DEFAULT_OUT = ROOT / ".lake" / "build" / "doc-site" / "explorer"
 
 
-def exported():
-    """The data of `Explorer.json`, computed by Lean on the built modules."""
+def exported(module, value):
+    """The JSON that `value`, of a module of `Comparisons`, computes on the built modules."""
     with tempfile.TemporaryDirectory() as tmp:
         main = Path(tmp) / "Export.lean"
-        main.write_text("import Comparisons.Explorer\n\n"
-                        "def main : IO Unit := IO.print Explorer.json.compress\n", encoding="utf-8")
+        main.write_text(f"import Comparisons.{module}\n\n"
+                        f"def main : IO Unit := IO.print {value}.compress\n", encoding="utf-8")
         run = subprocess.run(["lake", "env", "lean", "--run", str(main)], cwd=ROOT,
                              capture_output=True, text=True)
     if run.returncode != 0:
@@ -62,21 +63,28 @@ def reference(entries, key):
 
 
 def declaration(name, base):
-    """The address of a declaration at its line. Its first component names a comparison or study."""
+    """The address of a declaration at its line. Its first component names a comparison, a study, or the
+    conditionals of the library."""
     space, last = name.split(".")[0], name.split(".")[-1]
-    for lib in ("Comparisons", "Studies"):
-        path = ROOT / lib / f"{space}.lean"
-        if path.exists():
-            for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                if re.match(rf"(?:\S+ )*(?:theorem|def|abbrev) (?:\S+\.)?{re.escape(last)}\b", line):
-                    return f"{base}/{lib}/{space}.lean#L{i}"
-    sys.exit(f"FATAL: {name} is in no comparison or study")
+    paths = (sorted((ROOT / "Linglib" / "Semantics" / "Conditionals").glob("*.lean"))
+             if space == "Conditional" else
+             [ROOT / lib / f"{space}.lean" for lib in ("Comparisons", "Studies")])
+    for path in filter(Path.exists, paths):
+        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.match(rf"(?:\S+ )*(?:theorem|def|abbrev|class) (?:\S+\.)?{re.escape(last)}\b", line):
+                return f"{base}/{path.relative_to(ROOT)}#L{i}"
+    sys.exit(f"FATAL: {name} was not found")
+
+
+def references():
+    """The entries of `references.bib`, as (kind, fields) by key."""
+    return {key: (kind, fields) for kind, key, fields in
+            bibliography.parse_bib(bibliography.BIB.read_text(encoding="utf-8"))}
 
 
 def with_links(data, base):
     """Add the works and the declarations that the data names."""
-    entries = {key: (kind, fields) for kind, key, fields in
-               bibliography.parse_bib(bibliography.BIB.read_text(encoding="utf-8"))}
+    entries = references()
     works, proofs = {}, {}
     for x in data["exhibits"]:
         for item in x["theories"] + x["evidence"]:
@@ -110,19 +118,23 @@ def standalone(template, sha, repo):
             .replace("<!--SITE_SCRIPT-->", ""))
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="directory for index.html")
+def generate(doc, template_path, data, default_out):
+    """Read the options, and write the page of a template with the data that `data` gives for the
+    address of the repository's files."""
+    ap = argparse.ArgumentParser(description=doc.split("\n\n")[0])
+    ap.add_argument("--out", type=Path, default=default_out, help="directory for index.html")
     ap.add_argument("--repo", default=site_shell.REPO, help="repository that the page links to")
     ap.add_argument("--standalone", action="store_true",
                     help="leave out the site's menu and script")
     args = ap.parse_args()
 
     sha = site_shell.git_commit()
-    data = with_links(exported(), f"{args.repo}/blob/{sha or 'main'}")
     # `<` is escaped so that no string of the data can close the script element.
-    text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    template = TEMPLATE.read_text(encoding="utf-8")
+    text = json.dumps(data(f"{args.repo}/blob/{sha or 'main'}"),
+                      ensure_ascii=False).replace("<", "\\u003c")
+    style = (PAGES / "explorer.css").read_text(encoding="utf-8")
+    template = template_path.read_text(encoding="utf-8").replace(
+        "<!--EXPLORER_STYLE-->", f"<style>\n{style}</style>")
     page = (standalone(template, sha, args.repo) if args.standalone
             else site_shell.render(template, "../", None, sha))
     assert page.count("/*DATA*/null") == 1
@@ -130,6 +142,11 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "index.html").write_text(page, encoding="utf-8")
     print(f"wrote {args.out / 'index.html'}")
+
+
+def main():
+    generate(__doc__, TEMPLATE, lambda base: with_links(exported("Explorer", "Explorer.json"), base),
+             DEFAULT_OUT)
 
 
 if __name__ == "__main__":
