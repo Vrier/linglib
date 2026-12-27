@@ -26,7 +26,7 @@ def imported_modules() -> frozenset[str]:
     """The modules some file of `Linglib/` or `Studies/` imports. `Linglib.lean`, which imports
     the whole library, is not read."""
     mods = set()
-    for path in (p for d in ("Linglib", "Studies") for p in (ROOT / d).rglob("*.lean")):
+    for path in (p for d in ("Linglib", "Studies", "Comparisons") for p in (ROOT / d).rglob("*.lean")):
         for line in path.read_text(encoding="utf-8").splitlines():
             m = IMPORT_RE.match(line)
             if m:

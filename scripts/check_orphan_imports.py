@@ -36,7 +36,7 @@ from pathlib import Path
 
 
 IMPORT_RE = re.compile(
-    r'^\s*(?:(?:public|private)\s+)?(?:meta\s+)?import\s+(?:all\s+)?((?:Linglib|Studies)(?:\.[A-Za-z0-9_]+)+)\s*$')
+    r'^\s*(?:(?:public|private)\s+)?(?:meta\s+)?import\s+(?:all\s+)?((?:Linglib|Studies|Comparisons)(?:\.[A-Za-z0-9_]+)+)\s*$')
 
 
 # The frameworks of syntax, each a directory of `Linglib/Syntax/`, and the frameworks of

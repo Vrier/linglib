@@ -35,8 +35,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCUMENTED = ("Linglib", "Studies")
-CHECKED = ("Linglib", "Studies")
+DOCUMENTED = ("Linglib", "Studies", "Comparisons")
+CHECKED = ("Linglib", "Studies", "Comparisons")
 LINK = re.compile(r"\]\(##([^)\s]+)\)")
 PATH = re.compile(r"\b(?:Linglib|Studies)/[A-Za-z0-9_/]+\.lean\b")
 BASELINE = ROOT / "scripts" / "doc_paths_baseline.txt"
