@@ -29,3 +29,11 @@ has no place there, and whether it belongs here is an open question.
 
 Nothing outside this directory imports a file of it. A comparison may have a second file, as
 `BathroomAlternatives.lean` is one for `BathroomDisjunction.lean`.
+
+## The explorer
+
+`Explorer.lean` puts the comparisons in one form and computes the data of a page on which a reader
+draws a situation, accepts judgments, adds assumptions and sees which theories still fit.
+`python3 scripts/gen_explorer_page.py` writes the page. A new comparison is shown there once it has an
+`Exhibit`: its cases, its `predict`, the theorem that derives `predict` from the models, and its
+judgments as conditions on outcomes, each with the theorem that it comes from.
