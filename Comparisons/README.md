@@ -20,5 +20,12 @@ has no place there, and whether it belongs here is an open question.
 - **Experimental results.** Printed test results, read from `Linglib/Data/Statistics/`. The link from
   outcomes to what participants did is an assumption of its own. It is an explicit argument of the
   theorems, so that another link can be put in its place.
+- **Interactions.** A list of further assumptions that could be added to the theories, such as a way of
+  strengthening the sentence, given as an `Interaction`
+  (`Linglib/Semantics/Outcome/Interaction.lean`). `python3 scripts/gen_interactions.py` searches the
+  combinations and writes what it finds to `reports/`: which assumptions change nothing, which turn
+  one theory into another, and which decide whether a theory fits the experiment. A finding worth
+  keeping is then proved of the models, since the search only reads the table.
 
-Nothing imports a file of this directory.
+Nothing outside this directory imports a file of it. A comparison may have a second file, as
+`BathroomAlternatives.lean` is one for `BathroomDisjunction.lean`.
