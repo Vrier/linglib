@@ -49,7 +49,8 @@ meaning is true and falsified where its literal meaning is false, the construal 
 [kriz-chemla-2015] assess. On another, a sentence is falsified where its negation is true once
 strengthened, which is how the gap is stated in the study of Magri (`Magri2014.primal_gap`). On that
 construal the implicature theories have a gap for the negated sentence too, and Križ and Chemla's
-result no longer tells against them (`outcomeByNegation_mixed`).
+result no longer tells against them (`outcomeByNegation_mixed`). They then have the table of Križ's
+theory throughout (`outcomeByNegation_eq_predict`).
 
 The experiments ask whether a sentence is completely true, completely false or neither, and do not
 tell a `gap` from a `failure`. Whether homogeneity is a presupposition has to be decided by
@@ -362,6 +363,53 @@ theorem outcomeByNegation_mixed (hP : Theory.Independent x P)
     fun h ↦ h.1 (Set.mem_biUnion hb hPb)
   exact ⟨Outcome.ofProps_eq_gap trivial hm hm', Outcome.ofProps_eq_gap trivial hm' hm,
     Outcome.ofProps_eq_gap trivial hb₁ hb₂, Outcome.ofProps_eq_gap trivial hb₂ hb₁⟩
+
+/-- On that construal, in every scenario, Magri's and Bar-Lev's theories have the outcomes of Križ's
+for the positive sentence and for the negated one. -/
+theorem outcomeByNegation_eq_predict (hP : Theory.Independent x P) (hne : x.Nonempty) {s : Scenario}
+    (h : s.Holds x (P · w)) :
+    let magri := Magri2014.strengthened Magri2014.primalMates
+      (Magri2014.primal (Magri2014.someOf x P) (Magri2014.allOf x P)) .mystery
+    let notMagri := Magri2014.strengthened Magri2014.primalMates
+      (compl ∘ Magri2014.primal (Magri2014.someOf x P) (Magri2014.allOf x P)) .mystery
+    let barLev := exhᴵᴱ⁺ᴵᴵ (supClosure (atom P '' ↑x)) (⋃ a ∈ x, atom P a)
+    let notBarLev := exhᴵᴱ⁺ᴵᴵ (compl '' supClosure (atom P '' ↑x)) (⋃ a ∈ x, atom P a)ᶜ
+    outcomeByNegation magri notMagri w = Theory.kriz.predict .plain s ∧
+      outcomeByNegation notMagri magri w = Theory.kriz.predict .negPlural s ∧
+      outcomeByNegation barLev notBarLev w = Theory.kriz.predict .plain s ∧
+        outcomeByNegation notBarLev barLev w = Theory.kriz.predict .negPlural s := by
+  obtain ⟨w₀, h₀⟩ := hP.neg.all
+  have hsub := Magri2014.allOf_subset_someOf (P := P) hne
+  have hm := Magri2014.strengthened_primal_mystery_eq_strong hsub
+    (show (Magri2014.allOf x P).Nonempty from hP.pos.all)
+  have hm' := Magri2014.strengthened_primal_not_mystery hsub
+  have hb := BarLev2021.exhII_eq_universal hP.pos hne
+  have hb' : exhᴵᴱ⁺ᴵᴵ (compl '' supClosure (atom P '' ↑x)) (⋃ a ∈ x, atom P a)ᶜ =
+      (⋃ a ∈ x, atom P a)ᶜ :=
+    exhII_compl_biUnion subset_rfl ⟨w₀, by simpa [atom] using h₀⟩
+  have e₁ : w ∈ Magri2014.allOf x P ↔ ∀ a ∈ x, P a w := Iff.rfl
+  have e₂ : w ∈ (Magri2014.someOf x P)ᶜ ↔ ∀ a ∈ x, ¬ P a w := by
+    simp [Magri2014.someOf]
+  have e₃ : w ∈ (⋃ a ∈ x, atom P a)ᶜ ↔ ∀ a ∈ x, ¬ P a w := by simp [atom]
+  simp only [outcomeByNegation, hm, hm', hb, hb', e₁, e₂, e₃, Set.mem_ofPred_eq]
+  obtain ⟨a, ha⟩ := hne
+  cases s with
+  | all =>
+    have h : ∀ a ∈ x, P a w := h
+    have hn : ¬ ∀ a ∈ x, ¬ P a w := fun hn ↦ hn a ha (h a ha)
+    simp only [eq_true h, hn]
+    simp [Theory.predict]
+  | none =>
+    have h : ∀ a ∈ x, ¬ P a w := h
+    have hn : ¬ ∀ a ∈ x, P a w := fun hn ↦ h a ha (hn a ha)
+    simp only [eq_true h, hn]
+    simp [Theory.predict]
+  | mixed =>
+    obtain ⟨⟨b, hb, hPb⟩, c, hc, hPc⟩ := h
+    have h₁ : ¬ ∀ a ∈ x, P a w := fun h ↦ hPc (h c hc)
+    have h₂ : ¬ ∀ a ∈ x, ¬ P a w := fun h ↦ h b hb hPb
+    simp only [h₁, h₂]
+    simp [Theory.predict]
 
 end Falsity
 

@@ -18,6 +18,7 @@ accessible antecedent-worlds and is that conditional exactly where the Limit Ass
 
 * `variablyStrictImp`: Lewis's variably strict conditional over an accessibility assignment and a
   family of preorders.
+* `LimitAssumption`: that every accessible antecedent-world has a closest one at least as close.
 * `StalnakerAssumption`: that each possible antecedent has exactly one closest world.
 
 ## Main results
@@ -27,10 +28,15 @@ accessible antecedent-worlds and is that conditional exactly where the Limit Ass
   under the Limit Assumption.
 * `forall_mem_variablyStrictImp_iff_mem_orderingImp`: the antecedents at which the two agree are
   those satisfying the Limit Assumption.
+* `forall_limitAssumption_iff`: the Limit Assumption for every antecedent is well-foundedness.
+* `stalnakerAssumption_iff_limitAssumption`: Stalnaker's Assumption is the Limit Assumption with
+  the assumption that there are no ties.
 * `stalnakerAssumption_iff`: Stalnaker's Assumption says that the preorder well-orders the
   accessible worlds.
 * `stalnakerAssumption_iff_forall_mem_or_compl`: on every preorder, Stalnaker's Assumption is
   conditional excluded middle for all antecedents and consequents.
+* `StalnakerAssumption.mem_might_iff`: under Stalnaker's Assumption the *might* counterfactual of a
+  possible antecedent is the *would* conditional.
 * `mem_variablyStrictImp_iff_exists`: on a total preorder it is Lewis's clause over
   comparative similarity.
 * `variablyStrictImp_subset_materialImp_iff`: the pairs of an accessibility assignment and a
@@ -115,12 +121,26 @@ theorem variablyStrictImp_subset_orderingImp :
 closest one at least as close; for every antecedent it says that the strict order is well founded
 on the accessible worlds. Stalnaker's Assumption adds that the closest one is unique. -/
 
+/-- The Limit Assumption at `i` for the antecedent `p`: every accessible `p`-world has a closest
+accessible `p`-world at least as close ([lewis-1973b] §1.4). -/
+def LimitAssumption (access : I → Set W) (ord : I → Preorder W) (i : I) (p : Set W) : Prop :=
+  ∀ u ∈ access i ∩ p, ∃ v ∈ (ord i).minimals (access i ∩ p), (ord i).le v u
+
+/-- The Limit Assumption holds for every antecedent exactly when the strict order is well founded
+on the accessible worlds. -/
+theorem forall_limitAssumption_iff :
+    (∀ p, LimitAssumption access ord i p) ↔ (access i).WellFoundedOn (ord i).lt := by
+  refine ⟨fun h ↦ Preorder.wellFoundedOn_lt_iff.2 fun t ht ⟨u, hu⟩ ↦ ?_, fun h p _ hu ↦
+    Preorder.exists_le_mem_minimals_of_wellFoundedOn h Set.inter_subset_left hu⟩
+  obtain ⟨v, hv, -⟩ := h t u ⟨ht hu, hu⟩
+  rw [Set.inter_eq_right.2 ht] at hv
+  exact ⟨v, hv⟩
+
 /-- The variably strict conditional with antecedent `p` is truth at the best accessible
-antecedent-worlds exactly when every accessible `p`-world has a closest accessible `p`-world at
-least as close, the Limit Assumption for `p` ([lewis-1973b] §1.4). -/
+antecedent-worlds exactly when `p` satisfies the Limit Assumption ([lewis-1973b] §1.4). -/
 theorem forall_mem_variablyStrictImp_iff_mem_orderingImp :
     (∀ q, i ∈ variablyStrictImp access ord p q ↔ i ∈ orderingImp access ord p q) ↔
-      ∀ u ∈ access i ∩ p, ∃ v ∈ (ord i).minimals (access i ∩ p), (ord i).le v u := by
+      LimitAssumption access ord i p := by
   let := ord i
   refine Iff.trans ?_ (Filter.atBotOn_eq_principal_iff (f := id) (s := access i ∩ p))
   exact ⟨fun h ↦ Filter.ext fun q ↦ h q, fun h q ↦ by rw [mem_variablyStrictImp, h]; rfl⟩
@@ -131,7 +151,7 @@ that [stalnaker-1981] pairs with the assumption. -/
 theorem forall_mem_variablyStrictImp_of_sInter_subset_iff :
     (∀ (Γ : Set (Set W)) (q : Set W), ⋂₀ Γ ⊆ q →
         (∀ r ∈ Γ, i ∈ variablyStrictImp access ord p r) → i ∈ variablyStrictImp access ord p q) ↔
-      ∀ u ∈ access i ∩ p, ∃ v ∈ (ord i).minimals (access i ∩ p), (ord i).le v u :=
+      LimitAssumption access ord i p :=
   Filter.forall_mem_atBotOn_of_sInter_subset_iff
 
 /-- *If p, it would not be v* is true exactly when `v` is not among the closest accessible
@@ -141,8 +161,7 @@ theorem mem_variablyStrictImp_compl_singleton {v : W} :
     i ∈ variablyStrictImp access ord p {v}ᶜ ↔ v ∉ (ord i).minimals (access i ∩ p) :=
   Filter.compl_singleton_mem_atBotOn_iff
 
-theorem mem_variablyStrictImp_iff_mem_orderingImp
-    (hlim : ∀ u ∈ access i ∩ p, ∃ v ∈ (ord i).minimals (access i ∩ p), (ord i).le v u) :
+theorem mem_variablyStrictImp_iff_mem_orderingImp (hlim : LimitAssumption access ord i p) :
     i ∈ variablyStrictImp access ord p q ↔ i ∈ orderingImp access ord p q :=
   forall_mem_variablyStrictImp_iff_mem_orderingImp.2 hlim q
 
@@ -150,8 +169,8 @@ theorem mem_variablyStrictImp_iff_mem_orderingImp
 is the conditional over the best accessible antecedent-worlds. -/
 theorem orderingImp_eq_variablyStrictImp (hlim : ∀ i, (access i).WellFoundedOn (ord i).lt) :
     orderingImp access ord p q = variablyStrictImp access ord p q :=
-  Set.ext fun i ↦ (mem_variablyStrictImp_iff_mem_orderingImp fun _ hu ↦
-    Preorder.exists_le_mem_minimals_of_wellFoundedOn (hlim i) Set.inter_subset_left hu).symm
+  Set.ext fun i ↦
+    (mem_variablyStrictImp_iff_mem_orderingImp (forall_limitAssumption_iff.2 (hlim i) p)).symm
 
 theorem orderingImp_eq_variablyStrictImp_of_finite (hfin : ∀ i, (access i).Finite) :
     orderingImp access ord p q = variablyStrictImp access ord p q :=
@@ -162,12 +181,31 @@ closest accessible antecedent-world ([lewis-1973b] §3.4). -/
 def StalnakerAssumption (access : I → Set W) (ord : I → Preorder W) (i : I) : Prop :=
   ∀ p : Set W, (access i ∩ p).Nonempty → ∃ v, (ord i).minimals (access i ∩ p) = {v}
 
+/-- Stalnaker's Assumption is two assumptions: every antecedent satisfies the Limit Assumption, and
+no two accessible antecedent-worlds are tied for closest. -/
+theorem stalnakerAssumption_iff_limitAssumption :
+    StalnakerAssumption access ord i ↔ (∀ p, LimitAssumption access ord i p) ∧
+      ∀ p, ((ord i).minimals (access i ∩ p)).Subsingleton := by
+  refine ⟨fun h ↦ ⟨forall_limitAssumption_iff.2 <| Preorder.wellFoundedOn_lt_iff.2
+    fun t ht hne ↦ ?_, fun p x hx y hy ↦ ?_⟩, fun ⟨hlim, huniq⟩ p ⟨u, hu⟩ ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := h t (by rwa [Set.inter_eq_right.2 ht])
+    rw [Set.inter_eq_right.2 ht] at hv
+    exact ⟨v, hv ▸ rfl⟩
+  · obtain ⟨v, hv⟩ := h p ⟨x, hx.1⟩
+    rw [hv] at hx hy
+    exact hx.trans hy.symm
+  · obtain ⟨v, hv, -⟩ := hlim p u hu
+    exact ⟨v, (huniq p).eq_singleton_of_mem hv⟩
+
 /-- Stalnaker's Assumption implies the Limit Assumption for every antecedent. -/
+theorem StalnakerAssumption.limitAssumption (h : StalnakerAssumption access ord i) (p : Set W) :
+    LimitAssumption access ord i p :=
+  (stalnakerAssumption_iff_limitAssumption.1 h).1 p
+
+/-- Under Stalnaker's Assumption the strict order is well founded on the accessible worlds. -/
 theorem StalnakerAssumption.wellFoundedOn (h : StalnakerAssumption access ord i) :
     (access i).WellFoundedOn (ord i).lt :=
-  Preorder.wellFoundedOn_lt_iff.2 fun t ht hne ↦ by
-    obtain ⟨v, hv⟩ := h t (by rwa [Set.inter_eq_right.2 ht])
-    exact ⟨v, by rw [Set.inter_eq_right.2 ht] at hv; exact hv ▸ rfl⟩
+  forall_limitAssumption_iff.1 h.limitAssumption
 
 /-- Stalnaker's Assumption holds exactly when the preorder well-orders the accessible worlds: it is
 antisymmetric on them, and every nonempty set of them has a closest member
@@ -205,10 +243,7 @@ theorem stalnakerAssumption_iff_forall_mem_or_compl :
   · rcases (access i ∩ p).eq_empty_or_nonempty with he | hne
     · exact .inl fun u hu ↦ absurd (he ▸ hu) (Set.notMem_empty u)
     · obtain ⟨v, hv⟩ := h p hne
-      have hlim : ∀ u ∈ access i ∩ p, ∃ v ∈ (ord i).minimals (access i ∩ p), (ord i).le v u :=
-        fun _ hu ↦ Preorder.exists_le_mem_minimals_of_wellFoundedOn h.wellFoundedOn
-          Set.inter_subset_left hu
-      simp only [mem_variablyStrictImp_iff_mem_orderingImp hlim]
+      simp only [mem_variablyStrictImp_iff_mem_orderingImp (h.limitAssumption p)]
       change (ord i).minimals (access i ∩ p) ⊆ q ∨ (ord i).minimals (access i ∩ p) ⊆ qᶜ
       rw [hv, Set.singleton_subset_iff, Set.singleton_subset_iff]
       exact em (v ∈ q)
@@ -216,6 +251,18 @@ theorem stalnakerAssumption_iff_forall_mem_or_compl :
     rw [Filter.atBotOn_eq_principal (Filter.exists_minimalFor_le_of_forall_mem_or_compl_mem (h p)),
       ← Filter.principal_singleton, Filter.principal_eq_iff_eq] at hv
     exact ⟨v, hv⟩
+
+/-- Under Stalnaker's Assumption the *might* counterfactual of a possible antecedent is the *would*
+conditional: conditional excluded middle and the definition of *might* as the dual of *would*
+together leave no difference between the two ([lewis-1973b] §3.4). -/
+theorem StalnakerAssumption.mem_might_iff {access : W → Set W} {ord : W → Preorder W}
+    (h : StalnakerAssumption access ord w) (hp : (access w ∩ p).Nonempty) :
+    w ∈ might (variablyStrictImp access ord) p q ↔ w ∈ variablyStrictImp access ord p q := by
+  let := ord w
+  refine ⟨(stalnakerAssumption_iff_forall_mem_or_compl.1 h p q).resolve_right, fun hq hq' ↦ ?_⟩
+  have hemp := Filter.inter_mem (mem_variablyStrictImp.1 hq) (mem_variablyStrictImp.1 hq')
+  rw [Set.inter_compl_self] at hemp
+  exact (Filter.atBotOn_neBot_iff.2 hp).ne (Filter.empty_mem_iff_bot.1 hemp)
 
 section Centering
 

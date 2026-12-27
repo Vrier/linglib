@@ -462,7 +462,7 @@ def item_spans(path):
 
 def statement(text):
     """A theorem as its file writes it, up to where its proof begins: the first `:=`, or the first
-    alternative of a proof by cases, outside every bracket, comment and string. `None` where no
+    alternative of a proof by cases where the statement has no `match`, outside every bracket, comment and string. `None` where no
     such place is found."""
     depth, i, n = 0, 0, len(text)
     while i < n:
@@ -479,8 +479,11 @@ def statement(text):
         elif text[i] in ")]}⟩⦄":
             depth -= 1
             i += 1
+        elif two == ":=" and re.match(r"\s*(?:let|have) ", text[text.rfind("\n", 0, i) + 1:i]):
+            i += 2
         elif depth == 0 and (two == ":=" or re.match(r"where\b", text[i:]) and not text[i - 1].isalnum()
-                             or text[i] == "|" and text[:i].rstrip(" ").endswith("\n")):
+                             or text[i] == "|" and text[:i].rstrip(" ").endswith("\n")
+                             and "match" not in re.split(r":=|\n\n", text[:i])[-1].split()):
             return text[:i].rstrip() or None
         else:
             i += 1
