@@ -18,8 +18,10 @@ This is a pilot. If it works, the same pattern can serve other phenomena.
 
 The four studies each prove what their own theory says about this sentence, in their own terms.
 Nothing sets the results side by side, so a reader cannot see that they disagree, or on which
-judgement. These are the predictions as read off the existing theorems (T true, F false, # presupposition
-failure):
+judgement. These are the predictions, proved in a [draft pull
+request](https://github.com/Vrier/linglib/pull/2) from the models in the four studies (T is
+true, F is false, and **#** is presupposition failure). The rows with two bathrooms hold for any
+larger number too.
 
 | Bathrooms | [Hofmann 2025](../Studies/Hofmann2025.lean) | [Elliott 2023](../Studies/Elliott2023.lean) | [Abney & Keshet 2025](../Studies/AbneyKeshet2025.lean) | [Chatain 2025](../Studies/Chatain2025.lean) |
 |---|---|---|---|---|
@@ -40,30 +42,31 @@ failure):
 
 The example data already bears on the mixed case. Elliott reports that *Either Gabe doesn't have a
 credit card with him, or he paid with it* is true if he paid with one card and not another
-(`elliott2023_10`), but that *Either Gabe doesn't have an umbrella, or he forgot to bring it* has the
-reading that he forgot every umbrella (`elliott2023_11b`). A theory with one fixed reading needs
-something further to cover both. Elliott and Sudo report the same existential reading for a credit
-card sentence and reject the universal one (`elliottsudo2025_18`). On uniqueness, they cite *Either
-Sue didn't buy a sage plant, or she bought eight others along with it* as acceptable
-(`elliottsudo2025_14`), which is a problem for a pronoun that presupposes a unique plant.
+(`elliott2023_10`), but that *Either Gabe doesn't have an umbrella, or he forgot to bring it* has
+the reading that he forgot every umbrella (`elliott2023_11b`). A theory with one fixed reading needs
+something further to cover both: no column fits the two sentences together, but Elliott's theory
+does if the question under discussion changes with the sentence. Elliott and Sudo report the same
+existential reading for a credit card sentence and reject the universal one (`elliottsudo2025_18`).
+On uniqueness, they cite *Either Sue didn't buy a sage plant, or she bought eight others along with
+it* as acceptable (`elliottsudo2025_14`), which is a problem for a pronoun that presupposes a unique
+plant.
 
 ## Design
 
-1. **Scenarios.** The six rows above, as small finite models: which bathrooms there are and which
-   are upstairs. They mention no theory.
+1. **Scenarios.** The six rows above, given by which bathrooms there are and which are upstairs. They
+   mention no theory, and every situation is in exactly one.
 2. **Outcomes.** A shared type that keeps apart what the theories keep apart. Three truth values are
    not enough: Elliott needs *both*, and Chatain's *neither* (the choice of witness matters) is not
-   Abney and Keshet's presupposition failure. That makes five: true, false, both, gap and
-   presupposition failure. If a theory without coverage is added later, a sixth value, *no prediction*, stops a theory being
-   marked wrong for a case it does not address.
-3. **Linking maps.** One per theory, and two for Elliott (the bare update, and exhaustive assertion
-   relative to a question), from its own semantics to an outcome in each scenario, as
-   [CONTRIBUTING](../CONTRIBUTING.md) describes. Each is proved from that study's existing theorems:
-   `mem_dom_or_not_predicate` (Hofmann), `mem_world_negative_donkey` and `mem_positive_donkey` (Elliott's
-   update), `world_exhAssert_bot` and `world_exhAssert_bot_neg` (his exhaustive assertion),
-   `felicitous_bathroom143_iff` (Abney and Keshet), `supervaluationOn_joinMiddle` (Chatain).
-4. **Table.** One file that imports the four and proves each cell, and that the mixed case
-   separates every pair of the four columns above.
+   Abney and Keshet's presupposition failure. The type is `Outcome`, in
+   `Linglib/Semantics/Outcome.lean`: true, false, both, gap, or presupposition failure. If a theory
+   that does not cover every scenario is added later, a sixth value, *no prediction*, would stop it
+   being marked wrong for a case it does not address.
+3. **Linking maps.** One `bathroomOutcome` in each study, from its own semantics to an `Outcome` at a
+   world, as [CONTRIBUTING](../CONTRIBUTING.md) describes. Elliott has a second, for exhaustive
+   assertion relative to a question.
+4. **Table.** One file imports the four studies. The table is `Theory.predict`, and
+   `outcome_eq_predict` derives every cell from the studies' models, for any worlds and individuals.
+   `separates_mixed_iff` says which theories the mixed case separates.
 
 No existing definition changes.
 
@@ -87,12 +90,14 @@ left out, though it is likely to separate the theories again.
 
 ## What has been checked
 
-- The table, and the match between Chatain and exhaustified Elliott, were read by hand off the theorem
-  statements in the four studies. No Lean proves them yet.
-- Abney and Keshet's study proves when the sentence is felicitous, but has no theorem for its truth
-  value. The T and F entries in that column follow from the translation and need proving.
-- Hofmann's theorem says which worlds a speaker who asserts the sentence can be committed to. The F
-  entries in that column mean that such a world is excluded.
+- Lean proves every cell of the table, and that exhaustified Elliott and Chatain have the same
+  outcome in every model (`outcome_elliottExh_eq_chatain`). The proofs are in the draft pull request
+  above, which is not merged.
+- Lean does not check that each `bathroomOutcome` is a fair reading of its paper. In particular,
+  Hofmann's theory is given no presupposition failure: T means that a speaker can commit to such a
+  world by asserting the sentence, and F that they can by denying it.
+- The credit card, umbrella and sage plant sentences are treated as instances of the bathroom
+  sentence. That is an assumption.
 - Nobody has checked the four studies' treatment of this sentence against the papers. Elliott's
   has a record in `checks/`, with no sign-offs. The others have no record.
 - No judgements for the two-bathroom scenarios have been collected for this RFC.
@@ -102,6 +107,7 @@ left out, though it is likely to separate the theories again.
 1. **Where should the table live?** Studies are limited to one paper, and `Generalizations/` may
    mention no framework. This RFC suggests a new top-level directory, `Comparisons/`, that may
    import studies and that no study may import. The pilot is being built there provisionally.
-2. **Should the linking maps sit in the studies or beside the table?** In the studies they are
-   maintained with the theory; beside the table they leave the studies alone.
+2. **Should the linking maps sit in the studies or beside the table?** The pilot puts them in the
+   studies, where they are maintained with the theory. Beside the table they would leave the studies
+   alone.
 3. **Are these four the right theories, and is the mixed case described fairly for each?**
