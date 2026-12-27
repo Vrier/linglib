@@ -7,6 +7,7 @@ public import Linglib.Semantics.Questions.Hamblin.Closure
 public import Linglib.Data.Examples.Fox2007
 public import Mathlib.Basic.Rel
 public import Mathlib.Order.OrderIsoNat
+public import Linglib.Semantics.Outcome
 
 /-!
 # Fox (2007): Free Choice and the Theory of Scalar Implicatures
@@ -991,5 +992,97 @@ example : (0 : Fin 7) ∈ exhIter {R.preimage (p \ q ∪ q \ p), R.preimage (p \
     (0 : Fin 7) ∈ R.preimage (p ∩ q) := by
   rw [free_choice_of_disjoint disjoint_sdiff_sdiff ⟨4, by decide⟩ ⟨5, by decide⟩ ⟨0, by decide⟩]
   decide
+
+/-! ### The outcome of a permission sentence -/
+
+section Outcome
+
+variable (R : SetRel W W) (a b : Set W) (w : W)
+
+/-- The outcome of *you may `a` or `b`* at a world: verified where the doubly exhaustified sentence is
+true and falsified where its literal meaning is false. -/
+noncomputable def mayOutcome : Outcome :=
+  .ofProps True (w ∈ exhIter (sauerlandAlt R.preimage a b) 2 (R.preimage (a ∪ b)))
+    (w ∉ R.preimage (a ∪ b))
+
+/-- The outcome of *you may not `a` or `b`* at a world, with the negated alternatives. -/
+noncomputable def mayNotOutcome : Outcome :=
+  .ofProps True (w ∈ exhIter (compl '' sauerlandAlt R.preimage a b) 2 (R.preimage (a ∪ b))ᶜ)
+    (w ∉ (R.preimage (a ∪ b))ᶜ)
+
+variable {R a b}
+
+theorem mayOutcome_eq (ha : (R.preimage a \ R.preimage b).Nonempty)
+    (hb : (R.preimage b \ R.preimage a).Nonempty)
+    (hfc : ((R.preimage a ∩ R.preimage b) \ R.preimage (a ∩ b)).Nonempty) :
+    mayOutcome R a b w = .ofProps True
+      ((w ∈ R.preimage a ∧ w ∈ R.preimage b) ∧ w ∉ R.preimage (a ∩ b))
+      (w ∉ R.preimage a ∧ w ∉ R.preimage b) := by
+  have h : exhIter (sauerlandAlt R.preimage a b) 2 (R.preimage (a ∪ b)) =
+      (R.preimage a ∩ R.preimage b) \ R.preimage (a ∩ b) :=
+    free_choice (O := R.preimage) (fun _ _ h ↦ SetRel.preimage_mono h)
+      (SetRel.preimage_union ..).le ha hb hfc
+  rw [mayOutcome, h, SetRel.preimage_union]
+  simp only [mem_sdiff, mem_inter_iff, mem_union, not_or]
+
+/-- Where the strongest of a set of alternatives is `p`, and each other alternative can be true while
+every alternative that it does not entail is false, iterating exhaustification adds nothing to
+`p`. -/
+theorem exhIter_two_eq_self {C : Set (Set W)} {p : Set W} (hp : p ∈ C) (h : ∀ q ∈ C, p ⊆ q)
+    (hne : ∀ q ∈ C, (exh C q).Nonempty) : exhIter C 2 p = p := by
+  have h₁ : exhᴵᴱ C p = p := exhIE_eq_self_of_forall _ _ fun q hq _ ↦ h q hq
+  rw [exhIter_two, h₁]
+  refine exhIE_eq_self_of_forall _ _ ?_
+  rintro _ ⟨q, hq, rfl⟩ ⟨u, hup, hu⟩
+  rw [exhIE_eq_exh_of_nonempty _ _ (hne q hq)] at hu
+  have : q = p := (hu.2 p hp hup).antisymm (h q hq)
+  rw [this, h₁]
+
+theorem mayNotOutcome_eq (ha : (R.preimage a \ R.preimage b).Nonempty)
+    (hb : (R.preimage b \ R.preimage a).Nonempty)
+    (hfc : ((R.preimage a ∩ R.preimage b) \ R.preimage (a ∩ b)).Nonempty)
+    (hn : (R.preimage (a ∪ b))ᶜ.Nonempty) :
+    mayNotOutcome R a b w = .ofProp (w ∉ R.preimage a ∧ w ∉ R.preimage b) := by
+  have hia : R.preimage (a ∩ b) ⊆ R.preimage a := SetRel.preimage_mono inter_subset_left
+  have hib : R.preimage (a ∩ b) ⊆ R.preimage b := SetRel.preimage_mono inter_subset_right
+  have h : exhIter (compl '' sauerlandAlt R.preimage a b) 2 (R.preimage (a ∪ b))ᶜ =
+      (R.preimage (a ∪ b))ᶜ := by
+    refine exhIter_two_eq_self ⟨_, .inl rfl, rfl⟩ ?_ ?_
+    · rintro _ ⟨r, hr, rfl⟩
+      refine compl_subset_compl.2 ?_
+      rcases hr with rfl | rfl | rfl | rfl
+      exacts [le_rfl, SetRel.preimage_mono subset_union_left,
+        SetRel.preimage_mono subset_union_right,
+        SetRel.preimage_mono (inter_subset_left.trans subset_union_left)]
+    · obtain ⟨u, hua, hub⟩ := ha
+      obtain ⟨v, hvb, hva⟩ := hb
+      obtain ⟨x, ⟨hxa, hxb⟩, hx⟩ := hfc
+      obtain ⟨y, hy⟩ := hn
+      have hU := SetRel.preimage_union (R := R) a b
+      rintro _ ⟨r, hr, rfl⟩
+      rcases hr with rfl | rfl | rfl | rfl
+      · refine ⟨y, hy, ?_⟩
+        rintro _ ⟨r, hr, rfl⟩ -
+        refine compl_subset_compl.2 ?_
+        rcases hr with rfl | rfl | rfl | rfl
+        exacts [le_rfl, SetRel.preimage_mono subset_union_left,
+          SetRel.preimage_mono subset_union_right,
+          SetRel.preimage_mono (inter_subset_left.trans subset_union_left)]
+      · refine ⟨v, hva, ?_⟩
+        rintro _ ⟨r, hr, rfl⟩ hvr
+        rcases hr with rfl | rfl | rfl | rfl
+        exacts [absurd (hU ▸ Or.inr hvb) hvr, le_rfl, absurd hvb hvr, compl_subset_compl.2 hia]
+      · refine ⟨u, hub, ?_⟩
+        rintro _ ⟨r, hr, rfl⟩ hur
+        rcases hr with rfl | rfl | rfl | rfl
+        exacts [absurd (hU ▸ Or.inl hua) hur, absurd hua hur, le_rfl, compl_subset_compl.2 hib]
+      · refine ⟨x, hx, ?_⟩
+        rintro _ ⟨r, hr, rfl⟩ hxr
+        rcases hr with rfl | rfl | rfl | rfl
+        exacts [absurd (hU ▸ Or.inl hxa) hxr, absurd hxa hxr, absurd hxb hxr, le_rfl]
+  rw [mayNotOutcome, h, Outcome.ofProp, SetRel.preimage_union]
+  simp only [mem_compl_iff, mem_union, not_or]
+
+end Outcome
 
 end Fox2007
