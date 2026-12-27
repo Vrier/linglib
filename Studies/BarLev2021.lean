@@ -367,8 +367,13 @@ another question one false there. -/
 theorem pluralOutcome_eq_gap_iff (h : Separating x (atom P)) (hne : x.Nonempty) :
     pluralOutcome x P w = .gap ↔ Gappy x P w := by
   rw [pluralOutcome_eq w h hne, gappy_iff h hne]
-  by_cases h₁ : ∀ a ∈ x, P a w <;> by_cases h₂ : ∀ a ∈ x, ¬ P a w <;>
-    simp only [Outcome.ofProps, h₁, h₂] <;> simp <;> grind
+  have : ((∃ a ∈ x, P a w) ∧ ∃ a ∈ x, ¬ P a w) ↔
+      (¬ ∀ a ∈ x, ¬ P a w) ∧ ¬ ∀ a ∈ x, P a w := by
+    push Not
+    rfl
+  rw [this]
+  generalize (∀ a ∈ x, P a w) = p, (∀ a ∈ x, ¬ P a w) = q
+  by_cases p <;> by_cases q <;> simp only [Outcome.ofProps, decide_true, decide_false, *] <;> decide
 
 theorem notPluralOutcome_eq (hn : ∃ w, ∀ a ∈ x, ¬ P a w) :
     notPluralOutcome x P w = .ofProp (∀ a ∈ x, ¬ P a w) := by

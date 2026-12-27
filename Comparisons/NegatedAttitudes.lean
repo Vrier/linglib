@@ -21,6 +21,8 @@ following.
 | *Bill thinks that Mary left* | failure | failure | false |
 | *Bill doesn't think that Mary left* | failure | failure | gap |
 
+A *failure* here is a presupposition failure that leaves the sentence neither true nor false.
+
 The table is `Theory.predict`, and `Theory.outcome_eq_predict` derives it from the models of the
 studies, for any worlds and beliefs. With a declarative complement no judgment on these sentences
 separates the first two theories, which differ on complements that are questions.
@@ -66,7 +68,10 @@ Thalmann and Matticchio's predicate is not a column, since their study proves it
 
 namespace NegatedAttitudes
 
-open NegRaising SetRel
+open Bilattice NegRaising SetRel
+
+attribute [local simp] Outcome.ofProp Outcome.ofProps Outcome.true Outcome.false Outcome.gap
+  Outcome.failure FOUR.T FOUR.F FOUR.U
 
 variable {W : Type*} {R H : SetRel W W} {p : Set W} {w : W}
 
@@ -145,7 +150,7 @@ def predict : Theory → Sentence → Scenario → Outcome
   | _, .thinks, .thinksNot | _, .doesntThink, .thinksSo => .false
   | romoli, .thinks, .noOpinion => .false
   | romoli, .doesntThink, .noOpinion => .gap
-  | gajewski, _, .noOpinion | theiler, _, .noOpinion => .failure
+  | gajewski, _, .noOpinion | theiler, _, .noOpinion => .failure FOUR.U
 
 /-- The outcome by a theory depends only on the scenario that the world is in, and is the one in the
 table. -/
@@ -173,7 +178,7 @@ theorem outcome_eq_predict (hw : w ∈ R.dom) (H : SetRel W W) {s : Scenario}
       TheilerEtAl2019.notThinkOutcome_eq_gajewski R H, Gajewski2007.thinkOutcome_eq H p hw,
       Gajewski2007.notThinkOutcome_eq H p hw, Romoli2013b.thinkOutcome_eq,
       Romoli2013b.notThinkOutcome_eq p hw, Outcome.ofProp, hd, ht, hf] <;>
-    cases s <;> simp [Outcome.ofProps, predict]
+    cases s <;> simp [predict]
 
 /-! ### Where the theories part -/
 

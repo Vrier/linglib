@@ -24,6 +24,8 @@ plurality has the property, they say the following.
 | *the kids didn't laugh*, negation above the plural | gap | gap | false | false | failure |
 | *the kids didn't laugh*, the plural above negation | gap | gap | gap | gap | failure |
 
+A *failure* here is a presupposition failure that leaves the sentence neither true nor false.
+
 The table is `Theory.predict`, and `Theory.outcome_eq_predict` derives it from the models of the
 studies, for any plurality of at least two and any worlds that keep its members apart. The positive
 sentence therefore separates only the presuppositional theory from the rest. The negated sentence
@@ -79,8 +81,11 @@ the negated sentence not accommodated below negation.
 
 namespace PluralDefinites
 
-open Exhaustification
+open Bilattice Exhaustification
 open BarLev2021 (atom)
+
+attribute [local simp] Outcome.ofProp Outcome.ofProps Outcome.true Outcome.false Outcome.gap
+  Outcome.failure FOUR.T FOUR.F FOUR.U
 
 variable {Atom W : Type*} {x : Finset Atom} {P : Atom → W → Prop} {w : W}
 
@@ -181,7 +186,7 @@ models yield is `outcome_eq_predict`. -/
 def predict : Theory → Form → Scenario → Outcome
   | _, .plain, .all | _, .negPlural, .none | _, .pluralNeg, .none => .true
   | _, .plain, .none | _, .negPlural, .all | _, .pluralNeg, .all => .false
-  | guerriniWehbe, _, .mixed => .failure
+  | guerriniWehbe, _, .mixed => .failure FOUR.U
   | magri, .negPlural, .mixed | barLev, .negPlural, .mixed => .false
   | _, _, .mixed => .gap
 
@@ -225,7 +230,7 @@ private theorem plain_eq_predict (hP : Separating x (atom P)) (hx : 1 < x.card) 
     obtain ⟨⟨b, hb, hPb⟩, c, hc, hPc⟩ := h
     have h₁ : ¬ ∀ a ∈ x, P a w := fun h ↦ hPc (h c hc)
     have h₂ : ¬ ∀ a ∈ x, ¬ P a w := fun h ↦ h b hb hPb
-    cases t <;> simp only [h₁, h₂] <;> simp [Outcome.ofProps, predict]
+    cases t <;> simp only [h₁, h₂] <;> simp [predict]
 
 /-- The outcome by a theory depends only on the scenario that the world is in, and is the one in the
 table. -/
@@ -264,16 +269,16 @@ theorem outcome_eq_predict (hP : Independent x P) (hx : 1 < x.card) {s : Scenari
     | all =>
       have h : ∀ a ∈ x, P a w := h
       have hn : ¬ ∀ a ∈ x, ¬ P a w := fun hn ↦ hn a ha (h a ha)
-      cases t <;> simp only [eq_true h, hn] <;> simp [Outcome.ofProp, Outcome.ofProps, predict]
+      cases t <;> simp only [eq_true h, hn] <;> simp [predict]
     | none =>
       have h : ∀ a ∈ x, ¬ P a w := h
       have hn : ¬ ∀ a ∈ x, P a w := fun hn ↦ h a ha (hn a ha)
-      cases t <;> simp only [eq_true h, hn] <;> simp [Outcome.ofProp, Outcome.ofProps, predict]
+      cases t <;> simp only [eq_true h, hn] <;> simp [predict]
     | mixed =>
       obtain ⟨⟨b, hb, hPb⟩, c, hc, hPc⟩ := h
       have h₁ : ¬ ∀ a ∈ x, P a w := fun h ↦ hPc (h c hc)
       have h₂ : ¬ ∀ a ∈ x, ¬ P a w := fun h ↦ h b hb hPb
-      cases t <;> simp only [h₁, h₂] <;> simp [Outcome.ofProp, Outcome.ofProps, predict]
+      cases t <;> simp only [h₁, h₂] <;> simp [predict]
 
 /-- Where a world records which members have the property, the members are independent. -/
 theorem independent_holds [DecidableEq Atom] (x : Finset Atom) :
@@ -417,9 +422,9 @@ open KrizChemla2015 (gapTests)
 
 /-- An outcome is neither true nor false. The experiments do not tell a gap from a presupposition
 failure. -/
-def Neither (o : Outcome) : Prop := o ∈ [.gap, .failure]
+def Neither (o : Outcome) : Prop := o.value = FOUR.U
 
-instance (o : Outcome) : Decidable (Neither o) := inferInstanceAs (Decidable (_ ∈ _))
+instance (o : Outcome) : Decidable (Neither o) := inferInstanceAs (Decidable (_ = _))
 
 /-- Every test of the positive sentence found a gap where only some of the symbols have the color,
 as every theory predicts. -/

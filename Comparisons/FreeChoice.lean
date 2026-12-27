@@ -30,6 +30,8 @@ both together are, and every world is in exactly one.
 | each allowed, not both together | false | false | false | false |
 | both allowed together | false | false | false | false |
 
+A *failure* here is a presupposition failure that leaves the sentence neither true nor false.
+
 The tables are `Theory.predict`, and `Theory.outcome_eq_predict` derives them from the models of the
 studies, for any worlds in which the options are independent. Fox agrees with Bar-Lev and Fox
 throughout (`Theory.not_separates_fox_barLevFox`), so these two sentences do not decide between the
@@ -82,7 +84,10 @@ where the permissions are settled.
 
 namespace FreeChoice
 
-open Exhaustification BarLevFox2020 SetRel
+open Bilattice Exhaustification BarLevFox2020 SetRel
+
+attribute [local simp] Outcome.ofProp Outcome.ofProps Outcome.true Outcome.false Outcome.gap
+  Outcome.failure FOUR.T FOUR.F FOUR.U
 
 variable {W : Type*} {acc : W → Finset W} {a b : Set W} {w : W}
 
@@ -185,7 +190,7 @@ def predict : Theory → Sentence → Scenario → Outcome
   | _, .may, .each => .true
   | _, .mayNot, .neither => .true
   | _, .mayNot, .each | _, .mayNot, .together => .false
-  | delPinalEtAl, _, .justOne => .failure
+  | delPinalEtAl, _, .justOne => .failure FOUR.U
   | aloni, _, .justOne => .gap
   | fox, .may, .justOne | barLevFox, .may, .justOne => .gap
   | fox, .mayNot, .justOne | barLevFox, .mayNot, .justOne => .false
@@ -230,13 +235,12 @@ theorem outcome_eq_predict (hI : Independent (rel acc) a b) {s : Scenario}
   rw [key]
   have hi := @mem_preimage_of_inter W a b w (rel acc)
   cases s <;> simp only [Scenario.Holds] at h
-  · cases t <;> cases φ <;> simp [Outcome.ofProp, Outcome.ofProps, predict, h.1, h.2]
+  · cases t <;> cases φ <;> simp [predict, h.1, h.2]
   · by_cases h₁ : w ∈ (rel acc).preimage a <;> by_cases h₂ : w ∈ (rel acc).preimage b <;>
       simp only [h₁, h₂, not_true_eq_false, iff_self] at h <;>
-      cases t <;> cases φ <;> simp [Outcome.ofProp, Outcome.ofProps, predict, h₁, h₂]
-  · cases t <;> cases φ <;> simp [Outcome.ofProp, Outcome.ofProps, predict, h.1.1, h.1.2, h.2]
-  · cases t <;> cases φ <;>
-      simp [Outcome.ofProp, Outcome.ofProps, predict, h, (hi h).1, (hi h).2]
+      cases t <;> cases φ <;> simp [predict, h₁, h₂]
+  · cases t <;> cases φ <;> simp [predict, h.1.1, h.1.2, h.2]
+  · cases t <;> cases φ <;> simp [predict, h, (hi h).1, (hi h).2]
 
 /-! ### Where the theories part -/
 
