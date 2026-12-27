@@ -37,8 +37,8 @@ Negations defined in a study file are not tested here.
 The theories part on whether *he* has an antecedent after the double negation. That is recorded in
 `DoubleNegation` for each of them, and is not a fact that any is tested against.
 
-`Limits` tries to break the first fact about indefinites. That fact fails for the negative test of an
-update, which is not meant as a negation of sentences, and for the bilateral negation where the
+`Limits` tries to break the first fact about indefinites. That fact fails for the negative test of
+an update, which is not meant as a negation of sentences, and for the bilateral negation where the
 variable of the indefinite already has a value or where there are no individuals. Two other facts
 fail for one theory each, so `Limits` has them too. Hofmann's negated pronoun has no
 presupposition, and in the plural calculus, read to the letter, a doubly negated sentence is false.
