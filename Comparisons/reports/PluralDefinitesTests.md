@@ -12,10 +12,17 @@ A failure counts against the theory together with its logical forms and the link
 |---|---|---|---|---|---|
 | *the kids laughed* is true if all did | passes | passes | passes | passes | passes |
 | *the kids laughed* is false if none did | passes | passes | passes | passes | passes |
-| *the kids laughed* is not true if only some did | passes | passes | passes | passes | passes |
-| *the kids laughed* is neither true nor false if only some did | passes | passes | passes | passes | passes |
 | *the kids didn't laugh* is false if all did | passes | passes | passes | passes | passes |
 | *the kids didn't laugh* is true if none did | passes | passes | passes | passes | passes |
+
+## Supported judgments
+
+There is an experiment behind each and no work on record disputes it, but it is not innocuous enough to be standard. A failure is evidence against the theory, with the same provisos.
+
+| Judgment | Križ | Križ and Spector | Magri | Bar-Lev | Guerrini and Wehbe |
+|---|---|---|---|---|---|
+| *the kids laughed* is not true if only some did | passes | passes | passes | passes | passes |
+| *the kids laughed* is neither true nor false if only some did | passes | passes | passes | passes | passes |
 
 ## Contested judgments
 

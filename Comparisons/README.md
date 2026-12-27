@@ -28,7 +28,7 @@ has no place there, and whether it belongs here is an open question.
   keeping is then proved of the models, since the search only reads the table.
 
 - **Tests.** The reported judgments as tests that any theory can be run against, sorted into standard,
-  contested and claimed ones. See below.
+  supported, contested and claimed ones. See below.
 
 ## Testing a theory against the judgments
 
@@ -41,11 +41,11 @@ To test another theory, write its outcomes as a function `Form → Scenario → 
 the theory's model, and state which judgments it passes, as is done there for `classical`:
 
 ```lean
-example : ∀ j : Finding, j.tier = .standard →
+example : ∀ j : Finding, j.tier ∈ [.standard, .supported] →
     ∀ f ∈ j.test.sentence.forms, j.Passes myTheory f := by decide
 ```
 
-Failing a standard judgment counts against the theory together with its auxiliary assumptions: the
+Failing a standard or supported judgment counts against the theory together with its auxiliary assumptions: the
 logical forms given to the sentence, and the link from outcomes to what speakers answer. A contested
 judgment says which side the theory takes. To add a phenomenon, write its findings and tests on the
 same pattern, with a file in `standing/`.

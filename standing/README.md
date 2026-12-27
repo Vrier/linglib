@@ -61,11 +61,13 @@ the counterfactual.
 
 A reported judgment is labelled in the same way, with `kind = "judgment"`. Its `decl` is a test in
 Lean, that is a sentence, a scenario and what is reported of the one in the other
-(`Linglib/Semantics/Outcome/Suite.lean`), and its label is one of three tiers:
+(`Linglib/Semantics/Outcome/Suite.lean`), and its label is one of four tiers:
 
-* **`standard`** needs evidence from two sources, one of them an experiment, and no work that rejects
-  the judgment. Being tested is not enough: a judgment with experiments behind it that a published
-  work disputes is contested.
+* **`standard`** is for what is innocuous: a judgment that a theory of the phenomenon can take for
+  granted. No work rejects it, and either three sources report it or two experts have confirmed it. A
+  count does not make a judgment innocuous, so one that a theory in use denies is at most supported.
+* **`supported`** needs evidence from two sources, one of them an experiment, and no work that rejects
+  the judgment. A theory may still be on record that has to explain it away.
 * **`contested`** needs, as above, a work that accepts it, one that rejects it, and a theorem that
   shows what is at stake.
 * **`claimed`** is for a judgment that is reported, and has been neither tested nor disputed.
@@ -74,7 +76,7 @@ Lean, that is a sentence, a scenario and what is reported of the one in the othe
 [[item]]
 decl = "PluralDefinites.Finding.positiveMixedNeither"
 kind = "judgment"
-label = "standard"
+label = "supported"
 says = "*The kids laughed* is neither true nor false if only some of them did."
 supported_by = ["PluralDefinites.gapTests_positive"]   # theorems that read the evidence from Data/
 
@@ -85,12 +87,21 @@ at = "Table 2"
 says = "All seven experiments that tested it found a gap, by two methods."
 ```
 
-No label is final. A standard judgment is one there is good evidence for, and new evidence or a
-published objection moves it. `standing.py tiers` writes the labels to a Lean module, named in the
-`[tiers]` table of the file, and the theorems about which theories pass which tier are stated over
-that module. So moving a judgment means changing its label here, running the generator and building:
-a conclusion that depended on the old label no longer compiles. `Comparisons/README.md` says how a
-theory is run against the judgments.
+An expert's confirmation is recorded on the item, by the expert or by someone they told. Like a
+sign-off in `checks/`, it is made by a person and never by an agent.
+
+```toml
+[[item.confirmed]]
+by = "A. Expert"
+date = 2027-01-15
+via = "email"              # or the pull request or issue where they said so
+```
+
+No label is final, and new evidence or a published objection moves a judgment. `standing.py tiers`
+writes the labels to a Lean module, named in the `[tiers]` table of the file, and the theorems
+about which theories pass which tier are stated over that module. So moving a judgment means
+changing its label here, running the generator and building: a conclusion that depended on the old
+label no longer compiles. `Comparisons/README.md` says how a theory is run against the judgments.
 
 ## What follows
 

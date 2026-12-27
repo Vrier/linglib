@@ -21,7 +21,7 @@ which of them the theory passes.
 * `Outcome.Response`, `Outcome.response`: the answers a truth-value task offers, and the link on
   which a gap, or a sentence both verified and falsified, is answered with *neither*.
 * `JudgmentTest`: a sentence, a scenario, and what is reported of the one in the other.
-* `Tier`: whether a judgment is standard, contested or claimed.
+* `Tier`: whether a judgment is standard, supported, contested or claimed.
 * `JudgmentTest.verdict`: on which logical forms a theory passes a test.
 * `JudgmentSuite`: the tests of one phenomenon with their tiers, and the theories to run.
 * `JudgmentSuite.report`: the results in words.
@@ -58,8 +58,11 @@ end Outcome
 
 /-- How firmly a judgment is established. The criteria are in `standing/README.md`. -/
 inductive Tier where
-  /-- Several sources report it, one of them an experiment, and none on record disputes it. -/
+  /-- It is innocuous: nobody on record disputes it, and at least three sources report it or experts
+  have confirmed it. -/
   | standard
+  /-- There is good evidence for it, an experiment included, and no work on record disputes it. -/
+  | supported
   /-- Published works disagree about it. -/
   | contested
   /-- It is reported, and has been neither tested nor disputed. -/
@@ -171,6 +174,9 @@ def report (title : String) : String :=
   "The tiers and their evidence are in `standing/`. A tier is a proposal until a person has " ++
   "accepted it.\n\n## Standard judgments\n\nA failure counts against the theory together with its " ++
   "logical forms and the link from outcomes to answers.\n\n" ++ I.table .standard "passes" "fails" ++
+  "\n## Supported judgments\n\nThere is an experiment behind each and no work on record disputes " ++
+  "it, but it is not innocuous enough to be standard. A failure is evidence against the theory, " ++
+  "with the same provisos.\n\n" ++ I.table .supported "passes" "fails" ++
   "\n## Contested judgments\n\nPublished works disagree, so the table says which theories predict " ++
   "the judgment and does not score them.\n\n" ++ I.table .contested "predicts it" "does not" ++
   "\n## Claimed judgments\n\nReported, and neither tested nor disputed.\n\n" ++

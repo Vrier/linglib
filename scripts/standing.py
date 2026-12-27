@@ -2,7 +2,7 @@
 """The standing of definitions, assumptions and judgments, and what follows from the ones you accept.
 
 A file `standing/<area>.toml` labels definitions and assumptions of the library as standard or
-contested, and judgments as standard, contested or claimed, with the evidence for the label (see
+contested, and judgments as standard, supported, contested or claimed, with the evidence for the label (see
 `standing/README.md`). The file does not say what an
 assumption brings. `lake exe standing` reads that from the theorems that state it.
 
@@ -31,12 +31,14 @@ CHECKS = ROOT / "checks"
 LIBRARIES = ["Linglib", "Studies", "Comparisons"]
 KINDS = {"definition", "assumption", "judgment"}
 LABELS = {"standard", "contested"}
-TIERS = ["standard", "contested", "claimed"]    # the labels of a judgment, as `Tier` has them
+TIERS = ["standard", "supported", "contested", "claimed"]    # the labels of a judgment, as `Tier` has them
 METHODS = {"elicitation", "corpus", "experiment", "description", "unclassified"}    # `Datum.Method`
 FIELDS = {"decl", "kind", "label", "says", "survey", "accept", "reject", "rivals", "separated_by",
           "case", "notes", "rfc"}
-JUDGMENT_FIELDS = (FIELDS - {"survey", "rivals"}) | {"evidence", "supported_by"}
+JUDGMENT_FIELDS = (FIELDS - {"survey", "rivals"}) | {"evidence", "supported_by", "confirmed"}
 EVIDENCE_FIELDS = {"key", "method", "at", "says"}
+CONFIRMED_FIELDS = {"by", "date", "via"}
+SOURCES, EXPERTS = 3, 2    # either makes a judgment that no work rejects `standard`
 SURVEY_FIELDS = {"key", "at", "says"}
 
 
@@ -113,11 +115,19 @@ def validate(files):
                     problem("a judgment needs `evidence`")
                 if item.get("label") != "contested" and item.get("reject"):
                     problem("a judgment that a work rejects is `contested`")
-                if item.get("label") == "standard":
+                confirmed = item.get("confirmed", [])
+                for c in confirmed:
+                    if c.keys() != CONFIRMED_FIELDS or not all(str(v).strip() for v in c.values()):
+                        problem(f"a confirmation needs {sorted(CONFIRMED_FIELDS)} and nothing else")
+                experts = {c.get("by") for c in confirmed}
+                if (item.get("label") == "standard" and len(set(cited)) < SOURCES
+                        and len(experts) < EXPERTS):
+                    problem(f"`standard` needs {SOURCES} sources, or {EXPERTS} experts who confirm it")
+                if item.get("label") == "supported":
                     if len(set(cited)) < 2:
-                        problem("`standard` needs evidence from two sources")
+                        problem("`supported` needs evidence from two sources")
                     if not any(e.get("method") == "experiment" for e in evidence):
-                        problem("`standard` needs evidence from an experiment")
+                        problem("`supported` needs evidence from an experiment")
             elif item.get("label") == "standard" and len(set(cited)) < 2:
                 problem("`standard` needs two surveys that present it so")
             if item.get("label") == "contested":
@@ -284,6 +294,8 @@ def cmd_show(args):
         for e in item.get("evidence", []):
             method = "" if e["method"] == "unclassified" else f" ({e['method']})"
             print(f"- [{e['key']}]{method} {e['at']}: {one_line(e['says'])}")
+        for c in item.get("confirmed", []):
+            print(f"- Confirmed by {c['by']}, {c['date']} ({c['via']})")
         records = faithfulness(item["decl"])
         print("- Faithful to its source: " + (
             f"see `scripts/checks.py status` for {', '.join(records)}" if records

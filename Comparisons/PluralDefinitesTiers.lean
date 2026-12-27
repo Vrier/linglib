@@ -17,8 +17,8 @@ namespace PluralDefinites
 def Finding.tier : Finding → Tier
   | .positiveAll => .standard
   | .positiveNone => .standard
-  | .positiveMixedNotTrue => .standard
-  | .positiveMixedNeither => .standard
+  | .positiveMixedNotTrue => .supported
+  | .positiveMixedNeither => .supported
   | .negatedAll => .standard
   | .negatedNone => .standard
   | .negatedMixedNotTrue => .contested

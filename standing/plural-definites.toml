@@ -35,6 +35,12 @@ method = "unclassified"
 at = "(73)"
 says = "*Mary read the books* is true if she read all of them."
 
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "unclassified"
+at = "Table 13"
+says = "Classes the display where every symbol has the color as one where the sentence is true. This is how the item was designed, not a printed result."
+
 [[item]]
 decl = "PluralDefinites.Finding.positiveNone"
 kind = "judgment"
@@ -54,15 +60,21 @@ method = "unclassified"
 at = "(73)"
 says = "*Mary read the books* is false if she read none of them."
 
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "unclassified"
+at = "Table 13"
+says = "Classes the display where no symbol has the color as one where the sentence is false. This is how the item was designed, not a printed result."
+
 [[item]]
 decl = "PluralDefinites.Finding.positiveMixedNotTrue"
 kind = "judgment"
-label = "standard"
+label = "supported"
 says = "*The kids laughed* is not true, out of the blue, if only some of them did."
 supported_by = ["PluralDefinites.gapTests_positive", "PluralDefinites.adultPatterns_positive"]
 notes = """
 Out of the blue. In a context where a few exceptions do not matter the sentence can be used, as in
-*the townspeople are asleep*, and that is not disputed.
+*the townspeople are asleep*, and that is not disputed. This is why it is not labelled standard.
 """
 
 [[item.evidence]]
@@ -80,11 +92,12 @@ says = "None of the 47 adults of the two experiments showed the pattern of accep
 [[item]]
 decl = "PluralDefinites.Finding.positiveMixedNeither"
 kind = "judgment"
-label = "standard"
+label = "supported"
 says = "*The kids laughed* is neither true nor false if only some of them did."
 supported_by = ["PluralDefinites.gapTests_positive", "PluralDefinites.barLev_positive"]
 notes = """
-This says more than that the sentence is not true. The experiments of Tieu, Križ and Chemla are not
+This says more than that the sentence is not true, and the textbook meaning *all* denies it, so it is
+not labelled standard. The experiments of Tieu, Križ and Chemla are not
 cited for it, since not accepting the sentence there does not tell *false* from *neither*.
 """
 
@@ -119,6 +132,12 @@ method = "unclassified"
 at = "(1b)"
 says = "The sentence conveys that none of the kids laughed, so it is not true if all did."
 
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "unclassified"
+at = "Table 13"
+says = "Uses the displays of the positive sentence, with those where it is true as ones where the negated one is false. This is how the item was designed, not a printed result."
+
 [[item]]
 decl = "PluralDefinites.Finding.negatedNone"
 kind = "judgment"
@@ -137,6 +156,12 @@ key = "bar-lev-2021"
 method = "unclassified"
 at = "(1b)"
 says = "The sentence conveys that none of the kids laughed."
+
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "unclassified"
+at = "Table 13"
+says = "Uses the displays of the positive sentence, with those where it is false as ones where the negated one is true. This is how the item was designed, not a printed result."
 
 [[item]]
 decl = "PluralDefinites.Finding.negatedMixedNotTrue"
