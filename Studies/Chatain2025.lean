@@ -4,6 +4,7 @@ public import Mathlib.Logic.Equiv.Basic
 public import Linglib.Data.Examples.Chatain2025
 public import Linglib.Logic.Trivalent.UniversalInference
 public import Linglib.Semantics.Dynamic.FileChange
+public import Linglib.Semantics.Outcome
 public import Linglib.Semantics.Presupposition.QuantifiedLocalContext
 public import Linglib.Semantics.Reference.ChoiceFunction
 
@@ -688,5 +689,32 @@ theorem conjunction_fileChange {F : File W V M} {N : W → M → Prop} {B : File
   simp
 
 end FileChange
+
+/-! ### The outcome of the bathroom disjunction -/
+
+section Outcome
+
+/-- The outcome of *either there isn't a `G`, or it `VP`s* at a point: presupposition failure where
+some choice function leaves the disjunction undefined, and otherwise the judgment, the
+supervaluation of its truth over the choice functions. -/
+noncomputable def bathroomOutcome (G : S → Set E) (VP : S → E → Prop) (s : S) : Outcome :=
+  let judged := supervaluationOn Set.univ fun f ↦
+    joinMiddle (antecedent G s)ᶜ (clause G f VP s) = .true
+  .ofProps (∀ f, joinMiddle (antecedent G s)ᶜ (clause G f VP s) ≠ .undefined)
+    (judged = .true) (judged = .false)
+
+theorem bathroomOutcome_eq (G : S → Set E) (VP : S → E → Prop) (s : S) :
+    bathroomOutcome G VP s = .ofProps True (∀ x ∈ G s, VP s x)
+      ((G s).Nonempty ∧ ∀ x ∈ G s, ¬ VP s x) := by
+  rw [bathroomOutcome, supervaluationOn_joinMiddle fun _ ↦ Set.mem_univ _,
+    eq_true fun f ↦ joinMiddle_compl_antecedent_clause_ne_undefined (f := f)]
+  by_cases hG : (G s).Nonempty
+  · simp only [compl_eq_false_iff.2 (antecedent_eq_true_iff.2 hG), joinMiddle_false_left,
+      supervaluationOn_eq_true_iff, supervaluationOn_eq_false_iff]
+  · simp only [compl_eq_true_iff.2 (antecedent_eq_false_iff.2 hG), joinMiddle_true_left,
+      Set.not_nonempty_iff_eq_empty.1 hG]
+    simp
+
+end Outcome
 
 end Chatain2025

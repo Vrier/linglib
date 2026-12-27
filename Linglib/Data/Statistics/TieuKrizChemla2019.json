@@ -1,0 +1,106 @@
+{
+ "meta": {
+  "bibkey": "tieu-kriz-chemla-2019",
+  "method": "experiment",
+  "description": "How adults responded to a plural definite, 'The hearts are red' and 'The hearts are not red' in French, where two of four objects had the color. A participant is sorted by the responses to three positive and three negative targets. Only the adult counts are recorded, not the children's. They are the counts given in the text of the results sections. In Experiment 1 Table 1 also prints the counts split by scalar implicature, and as read here its homogeneous cells sum to 15 and not 16, so the table should be compared with the paper. All adults passed the controls, which include definites where all or none of the objects have the color.",
+  "rawData": []
+ },
+ "types": [
+  {
+   "name": "Experiment",
+   "doc": "The experiment.",
+   "levels": [
+    {
+     "name": "one",
+     "label": "1",
+     "doc": "A binary truth-value judgment."
+    },
+    {
+     "name": "two",
+     "label": "2",
+     "doc": "A choice between a minimal, an intermediate and a maximal reward."
+    }
+   ]
+  },
+  {
+   "name": "Pattern",
+   "doc": "How a participant treats the definite where some and not all of the objects have the color.",
+   "levels": [
+    {
+     "name": "homogeneous",
+     "label": "homogeneous",
+     "doc": "does not accept the positive sentence as true, and does not accept the negative one as true"
+    },
+    {
+     "name": "existential",
+     "label": "existential",
+     "doc": "accepts the positive sentence and not the negative one"
+    },
+    {
+     "name": "universal",
+     "label": "universal",
+     "doc": "accepts the negative sentence and not the positive one"
+    }
+   ]
+  }
+ ],
+ "constants": [],
+ "tables": [
+  {
+   "name": "adultPatterns",
+   "structure": "AdultPattern",
+   "doc": "how many adults showed each pattern, out of 22 in Experiment 1 and 25 in Experiment 2.",
+   "locator": "§4.2.1, §5.2.3",
+   "verified": "unverified",
+   "columns": [
+    {
+     "name": "experiment",
+     "type": "Experiment",
+     "doc": "The experiment."
+    },
+    {
+     "name": "pattern",
+     "type": "Pattern",
+     "doc": "The pattern."
+    },
+    {
+     "name": "adults",
+     "type": "nat",
+     "doc": "The adults who showed it."
+    }
+   ],
+   "rows": [
+    {
+     "experiment": "1",
+     "pattern": "homogeneous",
+     "adults": 16
+    },
+    {
+     "experiment": "1",
+     "pattern": "existential",
+     "adults": 0
+    },
+    {
+     "experiment": "1",
+     "pattern": "universal",
+     "adults": 6
+    },
+    {
+     "experiment": "2",
+     "pattern": "homogeneous",
+     "adults": 23
+    },
+    {
+     "experiment": "2",
+     "pattern": "existential",
+     "adults": 0
+    },
+    {
+     "experiment": "2",
+     "pattern": "universal",
+     "adults": 2
+    }
+   ]
+  }
+ ]
+}
