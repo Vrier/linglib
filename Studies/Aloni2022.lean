@@ -2,7 +2,6 @@ module
 
 public import Linglib.Logic.Team.Bilateral.Classical
 public import Linglib.Logic.Team.Bilateral.FreeChoice
-public import Linglib.Semantics.Outcome
 
 /-!
 # Aloni (2022): free choice and the neglect of the empty state
@@ -132,60 +131,5 @@ indisputable. -/
 theorem not_isIndisputable_ownSuccessor : ¬ IsIndisputable ownSuccessor.access {.a, .b} :=
   fun hR ↦ not_support_poss_a_ownSuccessor
     (wideScopeFC (.atom _) (.atom _) hR support_enrich_ownSuccessor).1
-
-/-! ### The outcome of a permission sentence -/
-
-section Outcome
-
-variable {W : Type*} [DecidableEq W] (acc : W → Finset W) (a b : Set W) (w : W)
-
-/-- The model in which the letters are true at the worlds of `a` and of `b`. -/
-def permission : Team.Model W Letter := ⟨acc, fun l w ↦ match l with | .a => w ∈ a | .b => w ∈ b⟩
-
-/-- The outcome of *you may `a` or `b`* at a world: verified where the state of just that world
-supports the enriched sentence, and falsified where it rejects it. -/
-noncomputable def mayOutcome : Outcome :=
-  .ofProps True (support (permission acc a b) possAOrB.enrich {w})
-    (antiSupport (permission acc a b) possAOrB.enrich {w})
-
-/-- The outcome of *you may not `a` or `b`* at a world. -/
-noncomputable def mayNotOutcome : Outcome :=
-  .ofProps True (support (permission acc a b) possAOrB.neg.enrich {w})
-    (antiSupport (permission acc a b) possAOrB.neg.enrich {w})
-
-theorem support_possAOrB_singleton :
-    support (permission acc a b) possAOrB.enrich {w} ↔
-      (∃ v ∈ acc w, v ∈ a) ∧ ∃ v ∈ acc w, v ∈ b := by
-  have key (l : Letter) : support (permission acc a b) (Formula.atom l).poss.enrich {w} ↔
-      ∃ v ∈ acc w, (permission acc a b).val l v := by
-    rw [support_enrich_poss, support_poss]
-    simp only [Finset.mem_singleton, forall_eq, Finset.singleton_nonempty, and_true,
-      Formula.enrich, support_conj, support_atom, support_ne]
-    exact ⟨fun ⟨t, ht, ⟨v, hv⟩, h, _⟩ ↦ ⟨v, ht hv, h v hv⟩, fun ⟨v, hv, h⟩ ↦
-      ⟨{v}, Finset.singleton_subset_iff.2 hv, Finset.singleton_nonempty v, by simpa using h,
-        Finset.singleton_nonempty v⟩⟩
-  rw [support_enrich_poss_disj, key, key]
-  rfl
-
-theorem antiSupport_possAOrB_singleton :
-    antiSupport (permission acc a b) possAOrB.enrich {w} ↔
-      (¬ ∃ v ∈ acc w, v ∈ a) ∧ ¬ ∃ v ∈ acc w, v ∈ b := by
-  rw [antiSupport_enrich_poss]
-  simp only [Finset.mem_singleton, forall_eq, antiSupport_enrich_disj, not_exists, not_and]
-  exact and_congr antiSupport_conj_ne antiSupport_conj_ne
-
-theorem mayOutcome_eq :
-    mayOutcome acc a b w = .ofProps True ((∃ v ∈ acc w, v ∈ a) ∧ ∃ v ∈ acc w, v ∈ b)
-      ((¬ ∃ v ∈ acc w, v ∈ a) ∧ ¬ ∃ v ∈ acc w, v ∈ b) := by
-  rw [mayOutcome, support_possAOrB_singleton, antiSupport_possAOrB_singleton]
-
-theorem mayNotOutcome_eq :
-    mayNotOutcome acc a b w = .ofProps True
-      ((¬ ∃ v ∈ acc w, v ∈ a) ∧ ¬ ∃ v ∈ acc w, v ∈ b)
-      ((∃ v ∈ acc w, v ∈ a) ∧ ∃ v ∈ acc w, v ∈ b) := by
-  rw [mayNotOutcome, support_enrich_neg, antiSupport_enrich_neg, support_possAOrB_singleton,
-    antiSupport_possAOrB_singleton, and_iff_left (Finset.singleton_nonempty w)]
-
-end Outcome
 
 end Aloni2022

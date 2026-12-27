@@ -1,10 +1,7 @@
 module
 
+public import Comparisons.Outcomes.FreeChoice
 public import Linglib.Data.Examples.BarLevFox2020
-public import Studies.Aloni2022
-public import Studies.BarLevFox2020
-public import Studies.DelPinalBassiSauerland2024
-public import Studies.Fox2007
 
 /-!
 # Four theories of free choice
@@ -84,7 +81,7 @@ where the permissions are settled.
 
 namespace FreeChoice
 
-open Bilattice Exhaustification BarLevFox2020 SetRel
+open Bilattice Exhaustification _root_.BarLevFox2020 SetRel
 
 attribute [local simp] Outcome.ofProp Outcome.ofProps Outcome.true Outcome.false Outcome.gap
   Outcome.failure FOUR.T FOUR.F FOUR.U
