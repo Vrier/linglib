@@ -43,6 +43,13 @@ lean_lib Linglib where
 lean_lib Studies where
   globs := #[.submodules `Studies]
 
+/-- Tests of the library's shared definitions, one file per notion, as in Mathlib's `MathlibTest`:
+    facts that any theory of the notion should predict, proved of the library's definitions.
+    `lake test` builds them. -/
+@[default_target, test_driver]
+lean_lib LinglibTest where
+  globs := #[.submodules `LinglibTest]
+
 /-- Blog essays: novel synthesis and explorations accompanying blog posts.
     These import from Linglib but are not part of the library proper. -/
 lean_lib PsychVerbs where

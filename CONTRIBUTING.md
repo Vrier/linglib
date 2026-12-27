@@ -89,6 +89,9 @@ point downstream:
   typed by the theory layer.
 - `Studies/`: one paper per file, named `AuthorYear.lean`. The studies
   are the library's test suite.
+- `LinglibTest/`: tests of shared definitions, one file per notion. They
+  prove, of the library's definitions, facts that any theory of the
+  notion should predict, and record where the theories part.
 
 When a study needs something a lower layer already provides, import it
 rather than defining a local copy. That sharing is what lets a change
