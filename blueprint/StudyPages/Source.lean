@@ -3,12 +3,13 @@ module
 public import VersoManual
 
 /-!
-# Definitions as the study file writes them
+# Definitions as the source file writes them
 
 Blueprint's own panels print the type of a declaration and not the body of a definition. The block
 command `{definitions KratzerShimoyama2002 "opExists, opNeg"}` prints the definitions themselves,
-read from `Studies/{AuthorYear}.lean`, without their docstrings. A name the study does not declare
-as a definition is an error.
+read from `Studies/{AuthorYear}.lean`, without their docstrings. A page about an area names a module
+of the library instead, as in `{definitions Linglib.Semantics.Quantifier.Basic "every, no"}`. A name
+the file does not declare as a definition is an error.
 -/
 
 open Verso Doc Elab ArgParse
@@ -19,12 +20,12 @@ public section
 
 namespace StudyPages
 
-/-- The source of `def name` in the lines of a study: the lines from the keyword to the next
-blank line. -/
+/-- The source of `def name` or `abbrev name` in the lines of a file: the lines from the declaration
+to the next blank line. -/
 meta def definitionSource (lines : List String) (name : String) : Option String :=
   let starts (l : String) : Bool :=
-    match l.splitOn " " with
-    | "def" :: n :: _ => n == name
+    match (l.splitOn " ").dropWhile (["protected", "noncomputable"].contains ·) with
+    | "def" :: n :: _ | "abbrev" :: n :: _ => n == name
     | _ => false
   match lines.dropWhile (!starts ·) with
   | [] => none
@@ -46,21 +47,22 @@ block_extension Block.definitions (code : String) where
 
 /-- The arguments of `{definitions}`. -/
 structure DefinitionsConfig where
-  /-- The study, by the name of its file. -/
-  study : Ident
-  /-- The names of the definitions in the study's namespace, separated by commas. -/
+  /-- The study, by the name of its file, or a module of the library. -/
+  source : Ident
+  /-- The names of the definitions as the file declares them, separated by commas. -/
   names : String
 
 meta instance : FromArgs DefinitionsConfig DocElabM where
-  fromArgs := DefinitionsConfig.mk <$> .positional `study .ident <*> .positional `names .string
+  fromArgs := DefinitionsConfig.mk <$> .positional `source .ident <*> .positional `names .string
 
-/-- Prints definitions of a study from its source. -/
+/-- Prints definitions from the source of a study or of a module of the library. -/
 @[block_command]
 meta def definitions : BlockCommandOf DefinitionsConfig
-  | { study, names } => do
-    let rel : System.FilePath := "Studies" / s!"{study.getId}.lean"
+  | { source, names } => do
+    let module := if source.getId.isAtomic then `Studies ++ source.getId else source.getId
+    let rel : System.FilePath := modToFilePath "." module "lean"
     let some path ← [".." / rel, rel].findM? (·.pathExists)
-      | throwErrorAt study "No study file {rel}"
+      | throwErrorAt source "No file {rel}"
     let lines := (← IO.FS.readFile path).splitOn "\n"
     let code ← (names.splitOn ",").mapM fun n ↦ do
       let n := n.trimAscii.copy
