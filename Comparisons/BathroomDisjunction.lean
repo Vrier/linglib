@@ -2,6 +2,7 @@ module
 
 public import Linglib.Data.Examples.ElliottSudo2025
 public import Linglib.Data.Statistics.ChatainSpectorGregorio2024
+public import Linglib.Semantics.Outcome.Interaction
 public import Studies.AbneyKeshet2025
 public import Studies.Chatain2025
 public import Studies.Elliott2023
@@ -53,8 +54,10 @@ is.
   version (`hofmannExhOutcome`). It then agrees with Elliott's exhaustive assertion and with Chatain
   in every model (`Theory.outcome_hofmannExh_eq_chatain`).
 
-The choice of that alternative is an assumption of this file, and so is what makes the strengthened
-sentence false. As in Elliott's theory, it is false where the alternative is true and the sentence is
+The column depends on whether *there is a bathroom, and it isn't upstairs* is considered to be an
+alternative. `Comparisons/BathroomAlternatives.lean` tests this against theories of alternatives: it is
+one, and can be excluded, on structural theories with an Atomicity constraint, and it cannot be
+excluded without that constraint. What makes the strengthened sentence false is a further assumption. As in Elliott's theory, it is false where the alternative is true and the sentence is
 not. If it were false wherever its strengthened reading is not true, it would be false in the mixed
 scenario.
 
@@ -188,7 +191,8 @@ theorem existsUnique_holds (b u : E → Prop) : ∃! s : Scenario, s.Holds b u :
 
 /-! ### Strengthening Hofmann's theory
 
-This is an extension of the theory of [hofmann-2025], not a part of it. -/
+This is an extension of the theory of [hofmann-2025], not a part of it. It depends on whether *there is
+a bathroom, and it isn't upstairs* is considered to be an alternative. -/
 
 section Extension
 
@@ -574,5 +578,112 @@ theorem predict_allUpstairs_eq_oneUpstairs_iff (t : Theory) :
 end Theory
 
 end Ratings
+
+/-! ### Interactions
+
+The input to the search of `Linglib/Semantics/Outcome/Interaction.lean`. The extension of Hofmann's
+theory is given to it as an addition, not as a theory. -/
+
+section Interactions
+
+open ChatainSpectorGregorio2024 Interaction Theory
+
+/-- Whether *there is a bathroom, and it isn't upstairs* is true in a scenario, in Hofmann's
+theory. -/
+def isElsewhere : Scenario → Bool
+  | .oneElsewhere | .mixed | .noneUpstairs => true
+  | .noBathroom | .oneUpstairs | .allUpstairs => false
+
+theorem isElsewhere_iff {W : Type} {B U : E → W → Prop} {w : W} {s : Scenario}
+    (h : s.Holds (B · w) (U · w)) :
+    isElsewhere s ↔ Hofmann2025.nullAssignment ∈ (thereIsAndNot B U {w}).dom := by
+  rw [mem_dom_thereIsAndNot, Set.singleton_subset_iff]
+  change _ ↔ ∃ e, B e w ∧ ¬ U e w
+  cases s with
+  | noBathroom => exact iff_of_false (by decide) fun ⟨e, he, _⟩ ↦ h ⟨e, he⟩
+  | oneUpstairs => exact iff_of_false (by decide) fun ⟨e, he, hu⟩ ↦ hu (h.2 e he)
+  | oneElsewhere => exact iff_of_true rfl (h.1.exists.imp fun e he ↦ ⟨he, h.2 e he⟩)
+  | allUpstairs => exact iff_of_false (by decide) fun ⟨e, he, hu⟩ ↦ hu (h.2.2 e he)
+  | mixed => exact iff_of_true rfl h.2
+  | noneUpstairs => exact iff_of_true rfl (h.1.imp fun e he ↦ ⟨he, h.2.2 e he⟩)
+
+/-- The theories as their papers have them. -/
+def published : List (Theory × String) :=
+  [(hofmann, "Hofmann"), (elliott, "Elliott, plain"), (elliottExh, "Elliott, exhaustive"),
+    (abneyKeshet, "Abney & Keshet"), (chatain, "Chatain")]
+
+/-- Exhaustive assertion against the negation. Elliott proposes it, and Hofmann (§4.5) suggests a
+strengthening like it. -/
+def exhNegation : Addition Theory Scenario where
+  name := "exhaustive assertion against the negation"
+  source := "Elliott (45); Hofmann §4.5"
+  act _ := .exhaust
+  appliesTo := published.map Prod.fst
+  suggestedFor := [hofmann, elliott]
+
+/-- Exhaustive assertion against *there is a bathroom, and it isn't upstairs*, of which only
+Hofmann's version is worked out. -/
+def exhElsewhere : Addition Theory Scenario where
+  name := "exhaustive assertion against \"there is a bathroom, and it isn't upstairs\""
+  source := "this comparison; depends on whether that sentence is an alternative"
+  act s := .exhaustAgainst (isElsewhere s)
+  appliesTo := [hofmann]
+
+/-- A gap is judged true, as where the question is whether some bathroom is upstairs. -/
+def gapTrue : Addition Theory Scenario where
+  name := "gaps judged true"
+  source := "Champollion, Bumford & Henderson; Chatain §V.1"
+  act _ := .resolveGap true
+  appliesTo := published.map Prod.fst
+  suggestedFor := [chatain]
+
+/-- A gap is judged false, as where the question is whether some bathroom is not upstairs. -/
+def gapFalse : Addition Theory Scenario where
+  name := "gaps judged false"
+  source := "Champollion, Bumford & Henderson; Chatain §V.1"
+  act _ := .resolveGap false
+  appliesTo := published.map Prod.fst
+  suggestedFor := [chatain]
+
+/-- Presupposition failure does not show in the judgment. -/
+def failureIgnored : Addition Theory Scenario where
+  name := "presupposition failure ignored"
+  source := "this comparison"
+  act _ := .ignoreFailure
+  appliesTo := published.map Prod.fst
+
+/-- Presupposition failure is judged false. -/
+def failureFalse : Addition Theory Scenario where
+  name := "presupposition failure judged false"
+  source := "Bochvar"
+  act _ := .failureAsFalse
+  appliesTo := published.map Prod.fst
+
+/-- The input to the search. -/
+def interactions : Interaction Theory Scenario where
+  theories := published
+  scenarios := [(.noBathroom, "no bathroom"), (.oneUpstairs, "one, upstairs"),
+    (.oneElsewhere, "one, elsewhere"), (.allUpstairs, "several, all upstairs"),
+    (.mixed, "several, some upstairs"), (.noneUpstairs, "several, none upstairs")]
+  predict := predict
+  additions := [exhNegation, exhElsewhere, gapTrue, gapFalse, failureIgnored, failureFalse]
+  experiment := "Chatain, Spector & Gregorio, Experiment III: \"several, some upstairs\" was rated above \"one, elsewhere\" and below \"several, all upstairs\"."
+  tested := [.oneFalse, .existential, .universal, .unique, .firstTrue].map scenario
+  ratedAbove := (disjTests.filter fun row ↦ row.p.Significant (1 / 20)).map fun row ↦
+    (scenario row.second, scenario row.first)
+
+/-- The search finds what `hofmann_exh_not` proves of the models. -/
+theorem noEffect_hofmann : interactions.NoEffect hofmann exhNegation := by decide
+
+/-- The search finds what `outcome_hofmannExh_eq_chatain` proves of the models. -/
+theorem coincide_hofmann_chatain :
+    interactions.Coincide hofmann [exhElsewhere] chatain [] := by decide
+
+/-- Chatain's theory with gaps judged false and Abney and Keshet's with presupposition failure
+ignored have the same outcome in every scenario. -/
+theorem coincide_chatain_abneyKeshet :
+    interactions.Coincide chatain [gapFalse] abneyKeshet [failureIgnored] := by decide
+
+end Interactions
 
 end BathroomDisjunction
