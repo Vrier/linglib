@@ -1,98 +1,83 @@
-# How changes are reviewed
+# Linglib RFCs
 
 > **Status: draft.** This process is a proposal. It takes effect if the maintainers accept it.
+>
+> It is [Rust's RFC process](https://github.com/rust-lang/rfcs), cut down, with Rust's section names
+> and much of its wording. Where Linglib departs from Rust, [the last section](#departures-from-rust)
+> says so. How pull requests are reviewed and accepted is in
+> [`DECISION_MAKING.md`](../DECISION_MAKING.md), which follows CSLib.
 
-Linglib asks three different questions of a change, and different people are placed to answer them.
+Many changes can be made and reviewed via the normal GitHub pull request workflow. Some changes though
+are "substantial", and we ask that these be put through a bit of a design process and produce a
+consensus among the people who work on the area. That is what an RFC (request for comments) is for.
 
-| Question | Who answers | Where it is recorded |
-|---|---|---|
-| Should the library be designed this way? | anyone, in an RFC; a maintainer decides | `rfcs/` |
-| Is this good linguistics and good Lean? | the area reviewer | the pull request |
-| Does the Lean say what the paper says? | a person who has read both | a sign-off in [`checks/`](../checks/README.md) |
+## When you need to follow this process
 
-Most changes need only the second.
+You need to follow this process if you intend to make "substantial" changes to Linglib or to the
+RFC process itself. That may include the following.
 
-## When to write an RFC
+- Adding, replacing or removing a definition that studies by different authors build on.
+- How rival theories are compared, or the types they share in order to be compared.
+- Accepting a label that calls a shared definition or assumption standard or contested, or changing
+  one.
+- The rules on where files go.
 
-An RFC (request for comments) is a proposal of a page or two, discussed before the work is done. Write one to:
+Some changes do not require an RFC:
 
-- add, replace or remove a definition that studies by different authors build on;
-- decide how rival theories are compared, or what types they share to be compared;
-- accept a label that calls a shared definition or assumption standard or contested, or change one;
-- change this process, or the rules on where files go.
+- Formalizing a paper, or adding a language or data.
+- Proving something about existing definitions.
+- Fixing a mistake.
+- Rephrasing, reorganizing, refactoring, or otherwise "changing shape does not change meaning".
 
-You do not need one to formalize a paper, add a language or data, prove something about existing
-definitions, fix a mistake, or refactor without changing what a statement says. If a pull request
-turns out to need one, a reviewer says so and points to this list.
+If you submit a pull request that makes a substantial change without going through the RFC process,
+it may be closed with a polite request to submit an RFC first.
 
-## The life of an RFC
+## Before creating an RFC
 
-1. **Draft.** Copy [`0000-template.md`](0000-template.md) to `rfcs/0000-short-name.md`, fill it in, and
-   open a **draft** pull request that contains only that file. Its number is the next free one, given
-   when it is accepted or declined.
-2. **Discuss.** Discussion happens on the pull request. The author edits the text to answer it, and
-   adds serious objections to the RFC even where they are not adopted.
-3. **Last call.** When discussion settles, an area reviewer or a maintainer announces a last call of ten days
-   and says which way they lean. A substantial new objection ends the last call and reopens
-   the discussion.
-4. **Decide.** A maintainer accepts or declines, with a sentence of reasons. Both are merged, with
-   the status filled in, so that the arguments can be found later. Silence is not agreement: if
-   nobody who works on the topic has commented, the RFC can only be accepted as `provisional`.
-5. **Build.** The work follows in ordinary pull requests that link the RFC. If building it shows
-   that the design was wrong, amend the RFC in a new pull request.
+It is generally a good idea to pursue feedback beforehand, to ascertain that the RFC may be
+desirable. [Open an issue](https://github.com/linglib-community/linglib/issues) first, as
+[CONTRIBUTING](../CONTRIBUTING.md) already asks for any contribution you are unsure of. Encouraging feedback from a
+maintainer, or from someone who works on the topic, is a good indication that the RFC is worth pursuing.
 
-The pull request must stay a draft until step 4. The `automerge` workflow merges a pull request
-from a branch of this repository as soon as it is not a draft and its checks pass.
+## What the process is
 
-## Area reviewers
+- Copy `rfcs/0000-template.md` to `rfcs/0000-my-feature.md` (where "my-feature" is descriptive).
+  Don't assign an RFC number yet.
+- Fill in the RFC. Put care into the details, and be honest about the drawbacks and alternatives.
+- Submit a **draft** pull request that contains only the RFC. (It has to stay a draft until it is
+  accepted, because the `automerge` workflow merges other pull requests from branches of this
+  repository as soon as their checks pass.)
+- Use the number of the pull request to rename the file, and update the "RFC PR" link at the top.
+- Build consensus and integrate feedback. Make edits as new commits, and leave a comment on the pull
+  request explaining your changes.
+- At some point, a maintainer or an area reviewer will propose a "motion for final comment period"
+  (FCP), along with a *disposition* for the RFC (merge, close, or postpone). This step is taken when enough of
+  the tradeoffs have been discussed. It does not require consensus amongst all participants, but
+  the argument for the disposition needs to have been clearly articulated.
+- The FCP lasts ten calendar days, so that it is open for at least 5 business days. If substantial new
+  arguments or ideas are raised, the FCP is canceled, and the RFC goes back into development.
+- A maintainer makes the final decision. The pull request is either merged or closed. If the
+  reasoning is not clear from the discussion, they add a comment describing the rationale.
 
-An area reviewer knows a subfield and is willing to look at changes to it. They check that a
-definition is one the field would recognize, that rival accounts are treated fairly, and that the
-change builds on what the library already has. They recommend; maintainers merge. Anyone may review
-anything, and a record of useful reviews is how someone becomes an area reviewer.
+## The RFC life-cycle
 
-| Area | Directories | Reviewers |
-|---|---|---|
-| Semantics | `Linglib/Semantics/`, `Linglib/Logic/` | *open* |
-| Pragmatics and discourse | `Linglib/Pragmatics/`, `Linglib/Discourse/` | *open* |
-| Syntax | `Linglib/Syntax/` | *open* |
-| Morphology | `Linglib/Morphology/` | *open* |
-| Phonology | `Linglib/Phonology/` | *open* |
-| Processing | `Linglib/Processing/` | *open* |
+Once an RFC is merged it is "active", and may be implemented in ordinary pull requests that link it.
+Being "active" is not a rubber stamp: it does not mean the work will ultimately be merged. The author
+of an RFC is not obligated to implement it.
 
-A study goes to the reviewer for the theory it imports. While an area is open, its changes are
-reviewed as they are now, and nothing waits for a reviewer who does not exist.
+An RFC closed with the `postponed` label is one that we do not want to evaluate until some time in
+the future. It may be re-opened when the time is right.
 
-## Sign-offs
+## Departures from Rust
 
-A sign-off records that a named person has read a source and the Lean and finds that they agree,
-item by item. [`checks/README.md`](../checks/README.md) describes how to make one. It is separate from
-the other two kinds of review:
+- **RFCs live in this repository**, not one of their own.
+- **There are no sub-teams yet**, so one maintainer can start an FCP and decide. In Rust all members of
+  the sub-team sign off first.
+- **An issue comes first where Rust uses a forum**, since Linglib discusses things on its issue tracker.
+- **The template has one more section**, *Faithfulness to sources*, because Lean cannot check that a
+  definition says what the literature says. It links to the sign-offs in [`checks/`](../checks/README.md).
+- **Prior art carries more weight.** For a definition or a label it is where the rivals are argued
+  over. The label itself, and its evidence, would be recorded in `standing/<area>.toml`, a format proposed in
+  a [separate pull request](https://github.com/Vrier/linglib/pull/3).
 
-- a merged pull request is not a sign-off, and a study can be merged unsigned;
-- a sign-off says that a definition is faithful to its source, not that the field accepts it, which
-  is a question for an RFC;
-- only people sign.
-
-Before an RFC proposes a definition as the standard one, the items it rests on should be signed.
-
-## Labels
-
-Whether a definition or assumption is standard or contested is recorded in `standing/<area>.toml`, a
-format proposed in a [separate pull request](https://github.com/Vrier/linglib/pull/3). A label is
-only proposed until its `rfc` field names an accepted RFC. The label file holds the evidence: the
-surveys that present a definition as standard, or the rivals of a contested one and what separates
-them. The RFC is where that evidence is argued over.
-
-## Work drafted with AI
-
-RFCs and code may be drafted with AI. The person who opens the pull request answers for its
-content. An RFC says which of its claims a person has checked against the literature.
-
-## Where this comes from
-
-The RFC steps and the ten-day last call are cut down from
-[Rust's RFC process](https://rust-lang.github.io/rfcs/introduction.html). The split between
-reviewing and merging follows [mathlib](https://mathlib.org/contribute/pr-review.html), and area
-reviewers are modelled on the reviewers and area maintainers of
-[CSLib](https://github.com/leanprover/cslib/blob/main/GOVERNANCE.md).
+Rust's RFC repository is licensed under Apache 2.0 or MIT.

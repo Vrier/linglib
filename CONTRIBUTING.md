@@ -220,8 +220,8 @@ create false dependency edges.
 - Put the longer story in the PR description; declare cross-PR
   dependencies with a `Depends on #NNNN` line.
 - A change to a shared definition, or to how theories are compared, starts
-  with a short RFC. See [`rfcs/README.md`](rfcs/README.md) (draft), which
-  also describes who reviews what.
+  with an RFC: see [`rfcs/README.md`](rfcs/README.md) (draft). How pull
+  requests are reviewed is in [`DECISION_MAKING.md`](DECISION_MAKING.md) (draft).
 
 If you're not sure whether a contribution makes sense, open an issue
 first to discuss. Substantive feedback on direction is welcome before
