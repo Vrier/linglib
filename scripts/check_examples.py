@@ -75,7 +75,7 @@ def strip_comments(src):
 
 def lean_sources():
     """The Lean files that may import an example set: the library's and the studies'."""
-    return sorted(path for d in ("Linglib", "Studies")
+    return sorted(path for d in ("Linglib", "Studies", "Comparisons")
                   for path in glob.glob(os.path.join(ROOT, d, "**", "*.lean"), recursive=True)
                   if os.sep + "Examples" + os.sep not in path)
 
