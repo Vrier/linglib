@@ -59,6 +59,9 @@ jobs:
       - name: Check generated form data
         run: python3 scripts/gen_wordlist.py --check
 
+      - name: Check the generated tiers of judgments
+        run: python3 scripts/standing.py tiers --check
+
       - name: Check generated language sample data
         run: python3 scripts/gen_structure_dataset.py --check
 

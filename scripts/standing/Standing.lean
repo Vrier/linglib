@@ -28,7 +28,7 @@ ones.
 open Lean Meta
 
 /-- The libraries whose theorems are read. -/
-def projectRoots : List Name := [`Linglib, `Studies]
+def projectRoots : List Name := [`Linglib, `Studies, `Comparisons]
 
 def moduleOf? (env : Environment) (n : Name) : Option Name := do
   let idx ← env.getModuleIdxFor? n

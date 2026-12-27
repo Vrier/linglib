@@ -27,5 +27,28 @@ has no place there, and whether it belongs here is an open question.
   one theory into another, and which decide whether a theory fits the experiment. A finding worth
   keeping is then proved of the models, since the search only reads the table.
 
+- **Tests.** The reported judgments as tests that any theory can be run against, sorted into standard,
+  contested and claimed ones. See below.
+
+## Testing a theory against the judgments
+
+`PluralDefinitesFindings.lean` states the reported judgments about plural definites as tests, without
+reference to any theory. Their tiers and evidence are in `standing/plural-definites.toml`
+(`standing/README.md` has the criteria). `PluralDefinitesTests.lean` runs the theories against them,
+and `reports/PluralDefinitesTests.md` has the results.
+
+To test another theory, write its outcomes as a function `Form → Scenario → Outcome`, prove it from
+the theory's model, and state which judgments it passes, as is done there for `classical`:
+
+```lean
+example : ∀ j : Finding, j.tier = .standard →
+    ∀ f ∈ j.test.sentence.forms, j.Passes myTheory f := by decide
+```
+
+Failing a standard judgment counts against the theory together with its auxiliary assumptions: the
+logical forms given to the sentence, and the link from outcomes to what speakers answer. A contested
+judgment says which side the theory takes. To add a phenomenon, write its findings and tests on the
+same pattern, with a file in `standing/`.
+
 Nothing outside this directory imports a file of it. A comparison may have a second file, as
 `BathroomAlternatives.lean` is one for `BathroomDisjunction.lean`.

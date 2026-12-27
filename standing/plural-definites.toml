@@ -1,0 +1,236 @@
+# The standing of the reported judgments about plural definites, *the kids laughed* and *the kids
+# didn't laugh*. See `standing/README.md` for what the fields mean. The judgments are stated in Lean
+# in `Comparisons/PluralDefinitesFindings.lean`, and the theories are run against them in
+# `Comparisons/PluralDefinitesTests.lean`.
+#
+# No label here has been accepted: none has an `rfc`, so each is shown as proposed. They were drafted
+# by an agent. The evidence is what the library's data records, and that no work disputes a judgment
+# means that none in the library does: the wider literature was not searched. The two experimental
+# papers share two authors, Križ and Chemla, so they are not independent of each other.
+
+area = "plural-definites"
+title = "Judgments about plural definites"
+
+[tiers]
+module = "Comparisons.PluralDefinitesTiers"
+findings = "Comparisons.PluralDefinitesFindings"
+type = "PluralDefinites.Finding"
+
+[[item]]
+decl = "PluralDefinites.Finding.positiveAll"
+kind = "judgment"
+label = "standard"
+says = "*The kids laughed* is true if all of them did."
+supported_by = ["PluralDefinites.barLev_positive"]
+
+[[item.evidence]]
+key = "tieu-kriz-chemla-2019"
+method = "experiment"
+at = "§4.1 and §5.1, controls"
+says = "The controls include definites where all or none of the objects have the color, and all adults passed the controls (at least six of eight definite ones in Experiment 1)."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(73)"
+says = "*Mary read the books* is true if she read all of them."
+
+[[item]]
+decl = "PluralDefinites.Finding.positiveNone"
+kind = "judgment"
+label = "standard"
+says = "*The kids laughed* is false if none of them did."
+supported_by = ["PluralDefinites.barLev_positive"]
+
+[[item.evidence]]
+key = "tieu-kriz-chemla-2019"
+method = "experiment"
+at = "§4.1 and §5.1, controls"
+says = "The controls include definites where all or none of the objects have the color, and all adults passed the controls."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(73)"
+says = "*Mary read the books* is false if she read none of them."
+
+[[item]]
+decl = "PluralDefinites.Finding.positiveMixedNotTrue"
+kind = "judgment"
+label = "standard"
+says = "*The kids laughed* is not true, out of the blue, if only some of them did."
+supported_by = ["PluralDefinites.gapTests_positive", "PluralDefinites.adultPatterns_positive"]
+notes = """
+Out of the blue. In a context where a few exceptions do not matter the sentence can be used, as in
+*the townspeople are asleep*, and that is not disputed.
+"""
+
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "experiment"
+at = "Table 2"
+says = "All seven experiments that tested it found a gap, so less than complete truth."
+
+[[item.evidence]]
+key = "tieu-kriz-chemla-2019"
+method = "experiment"
+at = "§4.2.1 and §5.2.3"
+says = "None of the 47 adults of the two experiments showed the pattern of accepting the sentence."
+
+[[item]]
+decl = "PluralDefinites.Finding.positiveMixedNeither"
+kind = "judgment"
+label = "standard"
+says = "*The kids laughed* is neither true nor false if only some of them did."
+supported_by = ["PluralDefinites.gapTests_positive", "PluralDefinites.barLev_positive"]
+notes = """
+This says more than that the sentence is not true. The experiments of Tieu, Križ and Chemla are not
+cited for it, since not accepting the sentence there does not tell *false* from *neither*.
+"""
+
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "experiment"
+at = "Table 2"
+says = "All seven experiments that tested it found a gap, by two methods."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(73) and (82a)"
+says = "Neither true nor false if Mary read some but not all of the books, or if some but not all of the squares are red."
+
+[[item]]
+decl = "PluralDefinites.Finding.negatedAll"
+kind = "judgment"
+label = "standard"
+says = "*The kids didn't laugh* is false if all of them did."
+supported_by = ["PluralDefinites.barLev_negated"]
+
+[[item.evidence]]
+key = "tieu-kriz-chemla-2019"
+method = "experiment"
+at = "§4.1 and §5.1, controls"
+says = "The controls include negated definites where all or none of the objects have the color, and all adults passed the controls."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(1b)"
+says = "The sentence conveys that none of the kids laughed, so it is not true if all did."
+
+[[item]]
+decl = "PluralDefinites.Finding.negatedNone"
+kind = "judgment"
+label = "standard"
+says = "*The kids didn't laugh* is true if none of them did."
+supported_by = ["PluralDefinites.barLev_negated"]
+
+[[item.evidence]]
+key = "tieu-kriz-chemla-2019"
+method = "experiment"
+at = "§4.1 and §5.1, controls"
+says = "The controls include negated definites where all or none of the objects have the color, and all adults passed the controls."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(1b)"
+says = "The sentence conveys that none of the kids laughed."
+
+[[item]]
+decl = "PluralDefinites.Finding.negatedMixedNotTrue"
+kind = "judgment"
+label = "contested"
+says = "*The kids didn't laugh* is not true, out of the blue, if only some of them laughed."
+accept = ["kriz-chemla-2015", "tieu-kriz-chemla-2019"]
+reject = ["bar-lev-2021"]
+supported_by = ["PluralDefinites.gapTests_negated", "PluralDefinites.adultPatterns_negated"]
+separated_by = ["PluralDefinites.nonMaximal_negation"]
+case = "*The kids didn't laugh*, said where most of them didn't and a few did."
+notes = """
+Speakers divide, and the papers hardly do. Most adults do not accept the sentence, but a minority in
+each experiment does. Bar-Lev discusses it in a context where the exceptions do not matter, so that
+is a dispute about whether such readings exist under negation, and this label could be `standard`
+if the judgment is confined to contexts where every exception matters. All five theories pass the
+test as it stands. They part over whether the sentence can be true in the right context.
+"""
+
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "experiment"
+at = "Table 2"
+says = "Both experiments that tested the negated sentence found a gap."
+
+[[item.evidence]]
+key = "tieu-kriz-chemla-2019"
+method = "experiment"
+at = "§4.2.1 and §5.2.3"
+says = "16 of 22 adults, and 23 of 25, showed the pattern of not accepting it. 6 and 2 showed the pattern of accepting it."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(9b)"
+says = "Many speakers accept it as true if most of the kids didn't laugh, in a context where that is enough, and some reject it."
+
+[[item]]
+decl = "PluralDefinites.Finding.negatedMixedNeither"
+kind = "judgment"
+label = "contested"
+says = "*The kids didn't laugh* is neither true nor false if only some of them laughed."
+accept = ["kriz-chemla-2015"]
+reject = ["bar-lev-2021"]
+supported_by = ["PluralDefinites.gapTests_negated"]
+separated_by = ["PluralDefinites.negation_iff", "PluralDefinites.squares_iff"]
+case = "*The squares aren't red*, where some but not all of the squares are red."
+notes = """
+The experiments are on one side. Bar-Lev, who reports the same judgment as clear for *the squares are
+red*, marks it as questionable here, which is doubt and not denial. The implicature theories depend
+on it: they predict it only if the plural scopes above negation, or on another view of when a
+sentence counts as false (`PluralDefinites.outcomeByNegation_mixed`).
+"""
+
+[[item.evidence]]
+key = "kriz-chemla-2015"
+method = "experiment"
+at = "Table 2"
+says = "Both experiments that tested the negated sentence found a gap."
+
+[[item.evidence]]
+key = "bar-lev-2021"
+method = "unclassified"
+at = "(82b)"
+says = "Marked as questionable."
+
+[[item]]
+decl = "PluralDefinites.Finding.positivePresupposes"
+kind = "judgment"
+label = "claimed"
+says = "*The kids laughed* presupposes that all or none of them did."
+supported_by = ["PluralDefinites.guerriniWehbe_odd"]
+notes = """
+What is reported is that the sentence is odd after *I knew that at least some did, but today I learned
+something interesting*. That this shows a presupposition is the paper's inference, so the test
+builds in a step of theory that the others do not.
+"""
+
+[[item.evidence]]
+key = "guerrini-wehbe-2025"
+method = "unclassified"
+at = "(10a)"
+says = "*She read the books* is odd where it is known that Mary read at least some of them."
+
+[[item]]
+decl = "PluralDefinites.Finding.negatedPresupposes"
+kind = "judgment"
+label = "claimed"
+says = "*The kids didn't laugh* presupposes that all or none of them did."
+supported_by = ["PluralDefinites.guerriniWehbe_odd"]
+notes = "As for the positive sentence, the step from oddness to a presupposition is the paper's."
+
+[[item.evidence]]
+key = "guerrini-wehbe-2025"
+method = "unclassified"
+at = "(10b) and (23)"
+says = "*The students didn't smile* is odd where it is known that not all of them smiled."

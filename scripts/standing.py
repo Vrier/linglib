@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""The standing of definitions and assumptions, and what follows from the ones you accept.
+"""The standing of definitions, assumptions and judgments, and what follows from the ones you accept.
 
 A file `standing/<area>.toml` labels definitions and assumptions of the library as standard or
-contested, with the evidence for the label (see `standing/README.md`). The file does not say what an
+contested, and judgments as standard, contested or claimed, with the evidence for the label (see
+`standing/README.md`). The file does not say what an
 assumption brings. `lake exe standing` reads that from the theorems that state it.
 
     python3 scripts/standing.py check  [AREA ...]            # validate the files; needs a build
     python3 scripts/standing.py show   AREA                  # the labels and evidence, as Markdown
+    python3 scripts/standing.py tiers  [--check]             # write the Lean tiers of judgments
     python3 scripts/standing.py assume AREA [NAME ...]       # what follows if you accept NAME ...
     python3 scripts/standing.py assume AREA NAME ... --about DEF   # only theorems about DEF
 
@@ -26,11 +28,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STANDING = ROOT / "standing"
 CHECKS = ROOT / "checks"
-LIBRARIES = ["Linglib", "Studies"]
-KINDS = {"definition", "assumption"}
+LIBRARIES = ["Linglib", "Studies", "Comparisons"]
+KINDS = {"definition", "assumption", "judgment"}
 LABELS = {"standard", "contested"}
+TIERS = ["standard", "contested", "claimed"]    # the labels of a judgment, as `Tier` has them
+METHODS = {"elicitation", "corpus", "experiment", "description", "unclassified"}    # `Datum.Method`
 FIELDS = {"decl", "kind", "label", "says", "survey", "accept", "reject", "rivals", "separated_by",
           "case", "notes", "rfc"}
+JUDGMENT_FIELDS = (FIELDS - {"survey", "rivals"}) | {"evidence", "supported_by"}
+EVIDENCE_FIELDS = {"key", "method", "at", "says"}
 SURVEY_FIELDS = {"key", "at", "says"}
 
 
@@ -78,23 +84,41 @@ def validate(files):
             if name in seen:
                 problem("labelled twice")
             seen.add(name)
-            for field in sorted(item.keys() - FIELDS):
+            judgment = item.get("kind") == "judgment"
+            for field in sorted(item.keys() - (JUDGMENT_FIELDS if judgment else FIELDS)):
                 problem(f"unknown field `{field}`")
             if item.get("kind") not in KINDS:
                 problem(f"kind {item.get('kind')!r} is not one of {sorted(KINDS)}")
-            if item.get("label") not in LABELS:
-                problem(f"label {item.get('label')!r} is not one of {sorted(LABELS)}")
+            labels = TIERS if judgment else sorted(LABELS)
+            if item.get("label") not in labels:
+                problem(f"label {item.get('label')!r} is not one of {labels}")
             if not item.get("says", "").strip():
                 problem("no `says`, stating it in words")
             surveys = item.get("survey", [])
             for s in surveys:
                 if s.keys() != SURVEY_FIELDS or not all(str(v).strip() for v in s.values()):
                     problem(f"a survey needs {sorted(SURVEY_FIELDS)} and nothing else")
-            cited = [s.get("key") for s in surveys]
+            evidence = item.get("evidence", [])
+            for e in evidence:
+                if e.keys() != EVIDENCE_FIELDS or not all(str(v).strip() for v in e.values()):
+                    problem(f"evidence needs {sorted(EVIDENCE_FIELDS)} and nothing else")
+                if e.get("method") not in METHODS:
+                    problem(f"method {e.get('method')!r} is not one of {sorted(METHODS)}")
+            cited = [s.get("key") for s in [*surveys, *evidence]]
             for key in [*cited, *item.get("accept", []), *item.get("reject", [])]:
                 if key not in keys:
                     problem(f"{key} is not in references.bib")
-            if item.get("label") == "standard" and len(set(cited)) < 2:
+            if judgment:
+                if not evidence:
+                    problem("a judgment needs `evidence`")
+                if item.get("label") != "contested" and item.get("reject"):
+                    problem("a judgment that a work rejects is `contested`")
+                if item.get("label") == "standard":
+                    if len(set(cited)) < 2:
+                        problem("`standard` needs evidence from two sources")
+                    if not any(e.get("method") == "experiment" for e in evidence):
+                        problem("`standard` needs evidence from an experiment")
+            elif item.get("label") == "standard" and len(set(cited)) < 2:
                 problem("`standard` needs two surveys that present it so")
             if item.get("label") == "contested":
                 for field in ("accept", "reject", "separated_by"):
@@ -110,7 +134,7 @@ def read_lean(files, build):
     """The output of `lake exe standing` for every declaration that the files name."""
     items = {i["decl"] for d in files.values() for i in d["item"]}
     others = {n for d in files.values() for i in d["item"]
-              for n in [*i.get("separated_by", []), *i.get("rivals", [])]}
+              for f in ("separated_by", "rivals", "supported_by") for n in i.get(f, [])}
     if not items:
         return {"roots": {}, "theorems": []}
     # The modules whose source names one of the declarations, and its namespace, since a name such
@@ -145,10 +169,25 @@ def name_problems(files, data):
             for n in [item["decl"], *item.get("rivals", [])]:
                 if not data["roots"][n]["found"]:
                     problems.append(f"{area}/{item['decl']}: no declaration {n}")
-            for n in item.get("separated_by", []):
+            for n in [*item.get("separated_by", []), *item.get("supported_by", [])]:
                 if not data["roots"][n]["theorem"]:
                     problems.append(f"{area}/{item['decl']}: {n} is not a theorem")
     return problems
+
+
+def tier_module(area, data):
+    """The Lean module that gives the tier of each judgment of an area."""
+    spec = data["tiers"]
+    namespace, name = spec["type"].rsplit(".", 1)
+    title = f"# {data['title']}: tiers (generated)"
+    lines = ["module", "", f"public import {spec['findings']}", "", "/-!", title, "",
+             f"Auto-generated from `standing/{area}.toml` by `scripts/standing.py tiers`. Do not edit by",
+             "hand: edit the TOML, which has the evidence for each label, and re-run the generator.", "-/",
+             "", "@[expose] public section", "", f"namespace {namespace}", "",
+             "/-- The tier of each judgment. -/", f"def {name}.tier : {name} → Tier"]
+    lines += [f"  | .{last(i['decl'])} => .{i['label']}" for i in data["item"]
+              if i["kind"] == "judgment"]
+    return "\n".join([*lines, "", f"end {namespace}", ""])
 
 
 def faithfulness(decl):
@@ -193,6 +232,34 @@ def cmd_check(args):
         print(f"{area}: {len(items)} labels, {accepted} accepted, {len(items) - accepted} proposed")
 
 
+def cmd_tiers(args):
+    files = load()
+    problems = validate(files)
+    for area, data in files.items():
+        judged = [i["decl"] for i in data["item"] if i.get("kind") == "judgment"]
+        if judged and "tiers" not in data:
+            problems.append(f"{area}: judgments need a `[tiers]` table")
+        problems += [f"{area}/{d}: not a {data['tiers']['type']}" for d in judged
+                     if "tiers" in data and d.rpartition(".")[0] != data["tiers"]["type"]]
+    if problems:
+        sys.exit("\n".join(f"error: {p}" for p in problems))
+    drift = False
+    for area, data in files.items():
+        if "tiers" not in data:
+            continue
+        path = ROOT / (data["tiers"]["module"].replace(".", "/") + ".lean")
+        rel, text = path.relative_to(ROOT), tier_module(area, data)
+        if path.exists() and path.read_text(encoding="utf-8") == text:
+            print(f"{rel} in sync")
+        elif args.check:
+            print(f"DRIFT: {rel}; run python3 scripts/standing.py tiers", file=sys.stderr)
+            drift = True
+        else:
+            path.write_text(text, encoding="utf-8")
+            print(f"{rel} written")
+    sys.exit(drift)
+
+
 def cmd_show(args):
     data = load([args.area])[args.area]
     print(f"# {data['title']}\n")
@@ -204,6 +271,8 @@ def cmd_show(args):
         for field, title in (("accept", "Accepted by"), ("reject", "Rejected by")):
             if item.get(field):
                 print(f"- {title}: " + ", ".join(f"[{k}]" for k in item[field]))
+        if item.get("supported_by"):
+            print("- Read from the data by: " + ", ".join(f"`{n}`" for n in item["supported_by"]))
         if item.get("rivals"):
             print("- Rivals: " + ", ".join(f"`{n}`" for n in item["rivals"]))
         if item.get("separated_by"):
@@ -212,6 +281,9 @@ def cmd_show(args):
             print(f"- Case: {one_line(item['case'])}")
         for s in item.get("survey", []):
             print(f"- [{s['key']}] {s['at']}: {one_line(s['says'])}")
+        for e in item.get("evidence", []):
+            method = "" if e["method"] == "unclassified" else f" ({e['method']})"
+            print(f"- [{e['key']}]{method} {e['at']}: {one_line(e['says'])}")
         records = faithfulness(item["decl"])
         print("- Faithful to its source: " + (
             f"see `scripts/checks.py status` for {', '.join(records)}" if records
@@ -292,6 +364,9 @@ def main():
     p.add_argument("areas", nargs="*")
     p.add_argument("--no-build", action="store_true", help="the modules are already built")
     p.set_defaults(run=cmd_check)
+    p = sub.add_parser("tiers")
+    p.add_argument("--check", action="store_true", help="exit 1 if a module is out of date")
+    p.set_defaults(run=cmd_tiers)
     p = sub.add_parser("show")
     p.add_argument("area")
     p.set_defaults(run=cmd_show)
