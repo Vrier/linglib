@@ -17,14 +17,16 @@ runs the four on the same scenarios. A scenario says how many bathrooms there ar
 several, and whether all, some or none of them are upstairs. There are six, and every world is in
 exactly one.
 
-| Scenario | Hofmann | Elliott, plain | Elliott, exhaustive | Abney and Keshet | Chatain |
-|---|---|---|---|---|---|
-| no bathroom | true | true | true | true | true |
-| one, upstairs | true | true | true | true | true |
-| one, elsewhere | false | false | false | false | false |
-| several, all upstairs | true | true | true | true, failure | true |
-| several, some upstairs | true | both | gap | false, failure | gap |
-| several, none upstairs | false | false | false | false, failure | false |
+| Scenario | Hofmann | Hofmann, exhaustive* | Elliott, plain | Elliott, exhaustive | Abney and Keshet | Chatain |
+|---|---|---|---|---|---|---|
+| no bathroom | true | true | true | true | true | true |
+| one, upstairs | true | true | true | true | true | true |
+| one, elsewhere | false | false | false | false | false | false |
+| several, all upstairs | true | true | true | true | true, failure | true |
+| several, some upstairs | true | gap | both | gap | false, failure | gap |
+| several, none upstairs | false | false | false | false | false, failure | false |
+
+The column marked * is an extension made in this file and is not a claim of Hofmann's paper.
 
 The table is `Theory.predict`, and `Theory.outcome_eq_predict` derives it from the models of the
 studies, over any worlds and individuals. Abney and Keshet's theory keeps truth apart from felicity,
@@ -38,14 +40,32 @@ Chatain agree in every scenario, so no judgment on this sentence, in a single sc
 them. At a coarser question Elliott's outcome in the mixed scenario can become true or false, and
 in the other scenarios it does not change.
 
+## The extension of Hofmann's theory
+
+Hofmann remarks that strong readings could be derived by keeping the semantics and assuming a
+pragmatic strengthening like Elliott's, and does not work this out. Two things are found here when it
+is.
+
+* Elliott's strengthening, taken over as it is, does nothing. It asserts a sentence against its
+  negation, and in Hofmann's theory no world verifies both (`hofmann_exh_not`).
+* It has an effect if the sentence is asserted instead against *there is a bathroom, and it isn't
+  upstairs*, which in Hofmann's theory is not equivalent to the negation. The column shows this
+  version (`hofmannExhOutcome`). It then agrees with Elliott's exhaustive assertion and with Chatain
+  in every model (`Theory.outcome_hofmannExh_eq_chatain`).
+
+The choice of that alternative is an assumption of this file, and so is what makes the strengthened
+sentence false. As in Elliott's theory, it is false where the alternative is true and the sentence is
+not. If it were false wherever its strengthened reading is not true, it would be false in the mixed
+scenario.
+
 ## The judgments that decide
 
 * *Either Sue didn't buy a sage plant, or she bought eight others along with it* is a scenario with
   several plants, each bought along with eight others. That it is acceptable is against a
   presupposition of uniqueness.
 * *Either Gennaro doesn't have a credit card, or he paid with it* is judged true of someone with a
-  card he paid with and another he did not. In the mixed scenario only Hofmann predicts truth
-  outright, and Elliott does where the question is whether some card was used.
+  card he paid with and another he did not. In the mixed scenario only Hofmann's semantics
+  predicts truth outright, and Elliott does where the question is whether some card was used.
 * *Either Gabe doesn't have an umbrella, or he forgot to bring it* has a universal reading, so it is
   not true in the mixed scenario. No column of the table fits both this and the credit card
   sentence. Elliott's theory fits both if the question changes with the sentence.
@@ -61,13 +81,13 @@ by a link from outcomes to ratings, which is an assumption of its own (`Theory.F
   where all the triangles are blue (`Theory.not_fits_hofmann`).
 * Abney and Keshet's fits under no link on which presupposition failure never raises a rating
   (`Theory.not_fits_abneyKeshet`).
-* Elliott's, plain or exhaustive, and Chatain's fit under every link that is strictly monotone in
-  the truth order of the four values (`Theory.fits_iff_of_strictMono`).
+* Elliott's, plain or exhaustive, Chatain's, and the extension of Hofmann's fit under every link that
+  is strictly monotone in the truth order of the four values (`Theory.fits_iff_of_strictMono`).
 
 The ratings are means over participants and trials. A link gives one rating to one outcome, so a
-theory on which the sentence is ambiguous, or is sometimes strengthened, is not covered. Hofmann
-allows that a pragmatic strengthening be added, and with one the theory may fit. Nearly half of the
-participants were excluded, most of them because they gave the disjunction a low rating where there
+theory on which the sentence is ambiguous, or is sometimes strengthened, is not covered. The
+extension of Hofmann's theory fits because its mixed scenario is a gap, and it would not if that
+scenario were false. Nearly half of the participants were excluded, most of them because they gave the disjunction a low rating where there
 was no triangle, a scenario in which every theory here has it true.
 
 ## Implementation notes
@@ -166,12 +186,80 @@ theorem existsUnique_holds (b u : E → Prop) : ∃! s : Scenario, s.Holds b u :
     exacts [rfl, absurd hs.1.exists h₀, absurd hs.1.exists h₀, absurd hs.1 h₀,
       absurd (hs.1.imp fun _ h ↦ h.1) h₀, absurd hs.1 h₀]
 
+/-! ### Strengthening Hofmann's theory
+
+This is an extension of the theory of [hofmann-2025], not a part of it. -/
+
+section Extension
+
+open Hofmann2025
+open DynamicSemantics DynamicSemantics.Update
+open DynamicSemantics.Intensional DynamicSemantics.Intensional.DynamicProposition SetRel
+
+variable {W : Type}
+
+/-- *There is an `R`, and it isn't `S`*, asserted in Hofmann's theory. -/
+abbrev thereIsAndNot (R S : E → W → Prop) (dc : Set W) : Update (ℕ → (W →. E)) :=
+  (existential R υ).dec dc ○ (predicate S υ).not.dec dc
+
+/-- A speaker can commit to a set of worlds by asserting *there is an `R`, and it isn't `S`* iff some
+`R` is not an `S` at each of them. -/
+theorem mem_dom_thereIsAndNot {R S : E → W → Prop} {dc : Set W} {g : ℕ → (W →. E)} :
+    g ∈ (thereIsAndNot R S dc).dom ↔ dc ⊆ witnessed (R ⊓ Sᶜ) := by
+  rw [thereIsAndNot, introduces_existential.mem_dom_comp hasTruthSet_predicate.not]
+  simp only [Function.update_self]
+  constructor
+  · rintro ⟨hR, e, he, hs⟩ w hw
+    obtain ⟨a, ha⟩ := Part.dom_iff_mem.1 (he.eq_dom ▸ hR hw : w ∈ e.Dom)
+    exact ⟨a, he.rel ha, fun hS ↦ hs hw ⟨a, ha, hS⟩⟩
+  · intro h
+    obtain ⟨e, he, hs⟩ := exists_isWitness_sat_eq R Sᶜ
+    refine ⟨h.trans (witnessed_mono inf_le_left), e, he, fun w hw ⟨a, ha, hS⟩ ↦ ?_⟩
+    obtain ⟨b, hb, hn⟩ := hs.symm ▸ h hw
+    exact hn (Part.mem_unique ha hb ▸ hS)
+
+/-- The outcome of the bathroom disjunction in Hofmann's theory, strengthened by asserting it
+exhaustively against *there is an `R`, and it isn't `S`*. It is verified where a speaker can commit
+to the world by asserting it and cannot by asserting the alternative, and falsified the other way
+round. -/
+noncomputable def hofmannExhOutcome (R S : E → W → Prop) (w : W) : Outcome :=
+  let verified := nullAssignment ∈ (thereIsntOr R S {w}).dom
+  let alternative := nullAssignment ∈ (thereIsAndNot R S {w}).dom
+  .ofProps True (verified ∧ ¬ alternative) (alternative ∧ ¬ verified)
+
+theorem hofmannExhOutcome_eq (R S : E → W → Prop) (w : W) :
+    hofmannExhOutcome R S w = .ofProps True
+      (((¬ ∃ e, R e w) ∨ ∃ e, R e w ∧ S e w) ∧ ¬ ∃ e, R e w ∧ ¬ S e w)
+      ((∃ e, R e w ∧ ¬ S e w) ∧ ¬ ((¬ ∃ e, R e w) ∨ ∃ e, R e w ∧ S e w)) := by
+  simp only [hofmannExhOutcome, mem_dom_or_not_predicate, mem_dom_thereIsAndNot,
+    Set.singleton_subset_iff, Set.mem_union, Set.mem_compl_iff, mem_witnessed, Pi.inf_apply,
+    Pi.compl_apply, inf_Prop_eq, compl_iff_not]
+
+/-- Strengthening the disjunction against its own negation, as Elliott does, changes nothing in
+Hofmann's theory. -/
+theorem hofmann_exh_not (R S : E → W → Prop) (w : W) :
+    let verified := nullAssignment ∈ (thereIsntOr R S {w}).dom
+    let negation :=
+      nullAssignment ∈ (((existential R υ).not.or (predicate S υ)).not.dec {w}).dom
+    .ofProps True (verified ∧ ¬ negation) (negation ∧ ¬ verified) =
+      Hofmann2025.bathroomOutcome R S w := by
+  have h : nullAssignment ∈ (((existential R υ).not.or (predicate S υ)).not.dec {w}).dom ↔
+      ¬ nullAssignment ∈ (thereIsntOr R S {w}).dom := by
+    rw [mem_dom_or_not_predicate,
+      (introduces_existential.not.hasTruthSet_or_predicate).not.mem_dom_dec]
+    simp only [Set.singleton_subset_iff, Set.mem_compl_iff]
+  simp only [Hofmann2025.bathroomOutcome, h, not_not, and_self]
+
+end Extension
+
 /-! ### The predictions -/
 
 /-- The theories compared. -/
 inductive Theory where
   /-- Flat update with propositional contexts. -/
   | hofmann
+  /-- The same, asserted exhaustively. This is an extension made here (`hofmannExhOutcome`). -/
+  | hofmannExh
   /-- Bilateral update, before exhaustification. -/
   | elliott
   /-- Bilateral update asserted exhaustively, at the question that distinguishes every world. -/
@@ -190,6 +278,7 @@ variable {W : Type}
 study. -/
 noncomputable def outcome (B U : E → W → Prop) (w : W) : Theory → Outcome
   | hofmann => Hofmann2025.bathroomOutcome B U w
+  | hofmannExh => hofmannExhOutcome B U w
   | elliott => Elliott2023.bathroomOutcome B U w
   | elliottExh => Elliott2023.bathroomOutcomeExh B U ⊥ w
   | abneyKeshet => AbneyKeshet2025.bathroomOutcome B U w
@@ -206,7 +295,7 @@ def predict : Theory → Scenario → Outcome
   | _, .noneUpstairs => .false
   | hofmann, .mixed => .true
   | elliott, .mixed => .both
-  | elliottExh, .mixed | chatain, .mixed => .gap
+  | hofmannExh, .mixed | elliottExh, .mixed | chatain, .mixed => .gap
 
 /-- The conditions under which each theory has the disjunction defined, verified and falsified, in
 terms of the bathrooms and the things upstairs. -/
@@ -214,6 +303,9 @@ theorem outcome_eq [Nonempty E] (B U : E → W → Prop) (w : W) (t : Theory) :
     t.outcome B U w = match t with
       | hofmann => .ofProps True ((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w)
           ¬ ((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w)
+      | hofmannExh => .ofProps True
+          (((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w) ∧ ¬ ∃ e, B e w ∧ ¬ U e w)
+          ((∃ e, B e w ∧ ¬ U e w) ∧ ¬ ((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w))
       | elliott => .ofProps True ((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w) (∃ e, B e w ∧ ¬ U e w)
       | elliottExh => .ofProps True
           (((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w) ∧ ∀ e, B e w → U e w)
@@ -225,6 +317,7 @@ theorem outcome_eq [Nonempty E] (B U : E → W → Prop) (w : W) (t : Theory) :
           ((∃ e, B e w) ∧ ∀ e, B e w → ¬ U e w) := by
   cases t
   · exact Hofmann2025.bathroomOutcome_eq B U w
+  · exact hofmannExhOutcome_eq B U w
   · exact Elliott2023.bathroomOutcome_eq B U w
   · simp only [outcome, Elliott2023.bathroomOutcomeExh_eq, Setoid.bot_def, exists_eq_left']
   · exact AbneyKeshet2025.bathroomOutcome_eq B U w
@@ -289,9 +382,10 @@ theorem not_separates_of_atMostOne :
     ∀ s ∈ [Scenario.noBathroom, .oneUpstairs, .oneElsewhere], ∀ t t', ¬ Separates s t t' := by
   decide
 
-/-- The mixed scenario separates every two theories, except exhaustified Elliott and Chatain. -/
+/-- The mixed scenario separates every two theories, except the exhaustified ones and Chatain. -/
 theorem separates_mixed_iff (t t' : Theory) :
-    Separates .mixed t t' ↔ t ≠ t' ∧ ¬ (t ∈ [elliottExh, chatain] ∧ t' ∈ [elliottExh, chatain]) := by
+    Separates .mixed t t' ↔ t ≠ t' ∧
+      ¬ (t ∈ [hofmannExh, elliottExh, chatain] ∧ t' ∈ [hofmannExh, elliottExh, chatain]) := by
   revert t t'
   decide
 
@@ -305,6 +399,14 @@ theorem separates_several_iff :
 judgment have the same outcome at every world of every model. -/
 theorem outcome_elliottExh_eq_chatain [Nonempty E] (B U : E → W → Prop) (w : W) :
     elliottExh.outcome B U w = chatain.outcome B U w := by
+  obtain ⟨s, hs, -⟩ := existsUnique_holds (B · w) (U · w)
+  rw [outcome_eq_predict hs, outcome_eq_predict hs]
+  cases s <;> rfl
+
+/-- Hofmann's theory, extended with the strengthening, has the outcome of Chatain's at every world of
+every model. -/
+theorem outcome_hofmannExh_eq_chatain [Nonempty E] (B U : E → W → Prop) (w : W) :
+    hofmannExh.outcome B U w = chatain.outcome B U w := by
   obtain ⟨s, hs, -⟩ := existsUnique_holds (B · w) (U · w)
   rw [outcome_eq_predict hs, outcome_eq_predict hs]
   cases s <;> rfl
@@ -435,7 +537,7 @@ theorem fits_iff {link : Outcome → α} {t : Theory} :
   simp only [Fits, disjTests, scenario, List.forall_mem_cons, h₁, h₂, h₃, forall_const,
     false_imp_iff, List.not_mem_nil, implies_true, and_true]
 
-/-- Hofmann's theory fits under no link. -/
+/-- Hofmann's theory, without the extension, fits under no link. -/
 theorem not_fits_hofmann (link : Outcome → α) : ¬ hofmann.Fits link := fun h ↦
   lt_irrefl _ (fits_iff.1 h).2
 
@@ -446,15 +548,16 @@ theorem not_fits_abneyKeshet {link : Outcome → α}
   ((fits_iff.1 hf).1.trans_le (h FOUR.F)).false
 
 /-- Where the rating depends on the value alone and is strictly monotone in the truth order, the
-theories that fit are Elliott's, plain and exhaustive, and Chatain's. -/
+theories that fit are Elliott's, plain and exhaustive, Chatain's, and the extension of Hofmann's. -/
 theorem fits_iff_of_strictMono {link : FOUR → α} (h : StrictMono link) (t : Theory) :
-    t.Fits (fun o ↦ link o.value) ↔ t ∈ [elliott, elliottExh, chatain] := by
+    t.Fits (fun o ↦ link o.value) ↔ t ∈ [hofmannExh, elliott, elliottExh, chatain] := by
   have hU : link FOUR.F < link FOUR.U ∧ link FOUR.U < link FOUR.T :=
     ⟨h (lt_of_le_of_ne (by decide) (by decide)), h (lt_of_le_of_ne (by decide) (by decide))⟩
   have hI : link FOUR.F < link FOUR.I ∧ link FOUR.I < link FOUR.T :=
     ⟨h (lt_of_le_of_ne (by decide) (by decide)), h (lt_of_le_of_ne (by decide) (by decide))⟩
   cases t
   · exact iff_of_false (not_fits_hofmann _) (by decide)
+  · exact iff_of_true (fits_iff.2 hU) (by decide)
   · exact iff_of_true (fits_iff.2 hI) (by decide)
   · exact iff_of_true (fits_iff.2 hU) (by decide)
   · exact iff_of_false (not_fits_abneyKeshet (link := fun o ↦ link o.value) fun _ ↦ le_rfl)
