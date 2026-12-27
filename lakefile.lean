@@ -43,6 +43,13 @@ lean_lib Linglib where
 lean_lib Studies where
   globs := #[.submodules `Studies]
 
+/-- The comparisons: one file per phenomenon, running the models of several studies on the same
+    cases. A study is about one paper, so a comparison of several has its own library, which
+    imports the studies and which nothing imports. -/
+@[default_target]
+lean_lib Comparisons where
+  globs := #[.submodules `Comparisons]
+
 /-- Blog essays: novel synthesis and explorations accompanying blog posts.
     These import from Linglib but are not part of the library proper. -/
 lean_lib PsychVerbs where
@@ -69,4 +76,11 @@ lean_lib ChecksFixtureDeps where
 lean_exe checkClosure where
   root := `CheckClosure
   srcDir := "scripts/checks"
+  supportInterpreter := true
+
+/-- The theorems that state a labelled definition or assumption, read by `scripts/standing.py`
+    to say what follows from the assumptions one accepts (`standing/`). -/
+lean_exe standing where
+  root := `Standing
+  srcDir := "scripts/standing"
   supportInterpreter := true

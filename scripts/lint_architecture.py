@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIRS = [REPO_ROOT / d for d in ("Linglib", "Studies")]
+SOURCE_DIRS = [REPO_ROOT / d for d in ("Linglib", "Studies", "Comparisons")]
 
 BANNED_FIRST_SEGMENTS = {"Theories", "Linglib", "Mathlib"}
 

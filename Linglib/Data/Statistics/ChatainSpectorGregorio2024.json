@@ -1,0 +1,222 @@
+{
+ "meta": {
+  "bibkey": "chatain-spector-gregorio-2024",
+  "method": "experiment",
+  "description": "Experiment III, a picture rating task on pronouns across conjunction, 'There is a triangle and it is blue', and across disjunction, 'Either there isn't a triangle or it is blue'. Each picture shows four colored shapes, and participants rate the sentence on a scale from 1 to 7. The conditions differ in how many of the shapes are of the kind mentioned and how many of those have the color mentioned. The mean ratings are only plotted, in Figure 7, and are not recorded. The tests are likelihood-ratio tests of cumulative link models with participant as random effect. Nearly half of the participants were excluded, most of them for giving a low rating to the disjunction where no shape was of the kind mentioned.",
+  "rawData": [
+   {
+    "url": "https://osf.io/edmgx",
+    "doc": "preregistration of Experiment III"
+   }
+  ]
+ },
+ "types": [
+  {
+   "name": "DisjCondition",
+   "doc": "A picture type for the disjunction, (23).",
+   "levels": [
+    {
+     "name": "oneFalse",
+     "label": "Dist-F",
+     "doc": "exactly one triangle, which is not blue; also printed Disj-False"
+    },
+    {
+     "name": "existential",
+     "label": "Disj-∃",
+     "doc": "exactly two triangles, one blue and one not"
+    },
+    {
+     "name": "universal",
+     "label": "Disj-∀",
+     "doc": "exactly two triangles, both blue"
+    },
+    {
+     "name": "unique",
+     "label": "Disj-U",
+     "doc": "exactly one triangle, which is blue"
+    },
+    {
+     "name": "firstTrue",
+     "label": "Dist-T1st",
+     "doc": "no triangle"
+    }
+   ]
+  },
+  {
+   "name": "ConjCondition",
+   "doc": "A picture type for the conjunction, (22).",
+   "levels": [
+    {
+     "name": "firstFalse",
+     "label": "Conj-F1st",
+     "doc": "no triangle"
+    },
+    {
+     "name": "secondFalse",
+     "label": "Conj-F2nd",
+     "doc": "exactly one triangle, which is not blue; also printed Conj-F2"
+    },
+    {
+     "name": "existential",
+     "label": "Conj-∃",
+     "doc": "exactly two triangles, one blue and one not"
+    },
+    {
+     "name": "universal",
+     "label": "Conj-∀",
+     "doc": "exactly two triangles, both blue"
+    },
+    {
+     "name": "unique",
+     "label": "Conj-U",
+     "doc": "exactly one triangle, which is blue"
+    }
+   ]
+  }
+ ],
+ "constants": [
+  {
+   "name": "recruited",
+   "type": "nat",
+   "value": 130,
+   "doc": "The participants recruited.",
+   "locator": "§4.3, p. 23",
+   "verified": "page-image"
+  },
+  {
+   "name": "excluded",
+   "type": "nat",
+   "value": 61,
+   "doc": "The participants excluded by either attention check.",
+   "locator": "§4.3, p. 24",
+   "verified": "page-image"
+  },
+  {
+   "name": "excludedByDisjunction",
+   "type": "nat",
+   "value": 59,
+   "doc": "The excluded participants who failed the second attention check, rating the disjunction below 6 on at least two trials with no shape of the kind mentioned.",
+   "locator": "§4.3, pp. 23-24",
+   "verified": "page-image"
+  }
+ ],
+ "tables": [
+  {
+   "name": "disjTests",
+   "structure": "DisjTest",
+   "doc": "the comparisons between conditions in the disjunction block.",
+   "locator": "§4.4, p. 26",
+   "verified": "page-image",
+   "columns": [
+    {
+     "name": "first",
+     "type": "DisjCondition",
+     "doc": "The condition rated higher, where the difference is significant."
+    },
+    {
+     "name": "second",
+     "type": "DisjCondition",
+     "doc": "The condition it is compared with."
+    },
+    {
+     "name": "chiSq",
+     "type": "decimal",
+     "doc": "The likelihood-ratio statistic."
+    },
+    {
+     "name": "df",
+     "type": "nat",
+     "doc": "Its degrees of freedom."
+    },
+    {
+     "name": "p",
+     "type": "pvalue",
+     "doc": "The p-value, corrected by the Holm-Bonferroni method."
+    }
+   ],
+   "rows": [
+    {
+     "first": "Disj-∃",
+     "second": "Dist-F",
+     "chiSq": "69.103",
+     "df": 1,
+     "p": "< 0.00000000000000022",
+     "note": "printed p ≤ 2.2e-16"
+    },
+    {
+     "first": "Disj-∀",
+     "second": "Disj-∃",
+     "chiSq": "29.98",
+     "df": 1,
+     "p": "0.0000001746"
+    },
+    {
+     "first": "Disj-∀",
+     "second": "Disj-U",
+     "chiSq": "1.2348",
+     "df": 1,
+     "p": "0.267"
+    }
+   ]
+  },
+  {
+   "name": "conjTests",
+   "structure": "ConjTest",
+   "doc": "the comparisons between conditions in the conjunction block.",
+   "locator": "§4.4, p. 24",
+   "verified": "page-image",
+   "columns": [
+    {
+     "name": "first",
+     "type": "ConjCondition",
+     "doc": "The condition rated higher, where the difference is significant."
+    },
+    {
+     "name": "second",
+     "type": "ConjCondition",
+     "doc": "The condition it is compared with."
+    },
+    {
+     "name": "chiSq",
+     "type": "decimal",
+     "doc": "The likelihood-ratio statistic."
+    },
+    {
+     "name": "df",
+     "type": "nat",
+     "doc": "Its degrees of freedom."
+    },
+    {
+     "name": "p",
+     "type": "pvalue",
+     "doc": "The p-value, corrected by the Holm-Bonferroni method."
+    }
+   ],
+   "rows": [
+    {
+     "first": "Conj-∃",
+     "second": "Conj-F2nd",
+     "chiSq": "536.37",
+     "df": 1,
+     "p": "< 0.00000000000000022",
+     "note": "printed p ≤ 2.2e-16"
+    },
+    {
+     "first": "Conj-∃",
+     "second": "Conj-∀",
+     "chiSq": "0.3841",
+     "df": 1,
+     "p": "0.5354"
+    },
+    {
+     "first": "Conj-U",
+     "second": "Conj-∀",
+     "chiSq": "47.863",
+     "df": 1,
+     "p": "0.00000000002286",
+     "note": "the text does not say which is higher; Figure 7 plots Conj-U above Conj-∀"
+    }
+   ]
+  }
+ ]
+}

@@ -16,7 +16,7 @@ from pathlib import Path
 from collections import defaultdict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-LEAN_DIRS = [PROJECT_ROOT / d for d in ("Linglib", "Studies")]
+LEAN_DIRS = [PROJECT_ROOT / d for d in ("Linglib", "Studies", "Comparisons")]
 BIB_PATH = PROJECT_ROOT / "references.bib"
 
 BRACKET_RE = re.compile(r"\[([^\[\]\n]+)\]")

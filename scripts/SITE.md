@@ -31,6 +31,14 @@ adds nothing for it.
 Mockups are read for structure and copy, not for type or color. Check a page at 1440px and 390px
 wide, in light and dark mode, before opening a PR.
 
+## The explorer
+
+`gen_explorer_page.py` writes `/explorer/`, with two views for each comparison of `Comparisons/`: a summary
+in words, and its Lean. Its tables are computed by `Comparisons/Explorer.lean` and `Comparisons/CounterfactualsExplorer.lean`, and its code is
+copied from the Lean files. It has no controls beyond its links. Its colors are
+the outcomes of a sentence, each with its word in the cell. The page is not in `MENU` or in the docs
+workflow yet. `--standalone` leaves out the site's menu, for a copy read elsewhere.
+
 ## The text pages
 
 A file that has a text is read at its address in the API docs, in place of the page there:
