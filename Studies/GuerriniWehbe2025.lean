@@ -3,6 +3,7 @@ module
 public import Studies.BarLev2021
 public import Linglib.Semantics.Exhaustification.Presuppositional
 public import Linglib.Semantics.Presupposition.Context
+public import Linglib.Semantics.Outcome
 public import Linglib.Data.Examples.GuerriniWehbe2025
 public import Studies.DelPinalBassiSauerland2024
 public import Linglib.Data.Examples.Gloss
@@ -491,5 +492,53 @@ theorem disjoint_preimage_negExt_pexPossOr {W : Type*} (R : SetRel W W) (a b : S
     Disjoint (R.preimage a) (Trivalent.negExt (DelPinalBassiSauerland2024.pexPossOr R a b)) :=
   Set.disjoint_left.2 fun _ hw hf ↦
     (pexII_eq_false_iff.1 hf).2 (by rw [SetRel.preimage_union]; exact .inl hw)
+
+/-! ### The outcome of a plural predication -/
+
+section Outcome
+
+variable {Atom W : Type*} [DecidableEq Atom] (x : Finset Atom) (P : Atom → W → Prop) (w : W)
+
+/-- The outcome of *the `x` are `P`* at a world, with no alternative pruned. Where the homogeneity
+presupposition is false the sentence is a presupposition failure. -/
+noncomputable def pluralOutcome : Outcome :=
+  .ofProps (pexPlural x x P Set.univ w ≠ .undefined) (pexPlural x x P Set.univ w = .true)
+    (pexPlural x x P Set.univ w = .false)
+
+/-- The outcome of *the `x` are not `P`*, with the presupposition projecting through negation. -/
+noncomputable def notPluralOutcome : Outcome :=
+  .ofProps ((pexPlural x x P Set.univ w)ᶜ ≠ .undefined) ((pexPlural x x P Set.univ w)ᶜ = .true)
+    ((pexPlural x x P Set.univ w)ᶜ = .false)
+
+variable {x P}
+
+private theorem pexPlural_ne_undefined_iff_or (h : Separating x (atom P)) (hx : 1 < x.card) :
+    pexPlural x x P Set.univ w ≠ .undefined ↔ (∀ a ∈ x, P a w) ∨ ∀ a ∈ x, ¬ P a w := by
+  have ht := pexPlural_eq_true_iff (D := x) (w := w) (R := Set.univ)
+    (by rwa [Finset.inter_self]) (by rwa [Finset.inter_self]) fun _ _ ↦ trivial
+  have hf := pexPlural_eq_false_iff (D := x) (x := x) (P := P) (w := w) (R := Set.univ)
+  rw [show (∀ a ∈ x, P a w) ↔ pexPlural x x P Set.univ w = .true by rw [ht]; grind,
+    show (∀ a ∈ x, ¬ P a w) ↔ pexPlural x x P Set.univ w = .false by rw [hf]; grind]
+  rcases Trivalent.trichotomy (pexPlural x x P Set.univ w) with h | h | h <;> simp [h]
+
+theorem pluralOutcome_eq (h : Separating x (atom P)) (hx : 1 < x.card) :
+    pluralOutcome x P w = .ofProps ((∀ a ∈ x, P a w) ∨ ∀ a ∈ x, ¬ P a w)
+      (∀ a ∈ x, P a w) (∀ a ∈ x, ¬ P a w) := by
+  have ht := pexPlural_eq_true_iff (D := x) (w := w) (R := Set.univ)
+    (by rwa [Finset.inter_self]) (by rwa [Finset.inter_self]) fun _ _ ↦ trivial
+  rw [pluralOutcome, pexPlural_ne_undefined_iff_or w h hx, ht, pexPlural_eq_false_iff]
+  congr 1 <;> simp +contextual
+
+theorem notPluralOutcome_eq (h : Separating x (atom P)) (hx : 1 < x.card) :
+    notPluralOutcome x P w = .ofProps ((∀ a ∈ x, P a w) ∨ ∀ a ∈ x, ¬ P a w)
+      (∀ a ∈ x, ¬ P a w) (∀ a ∈ x, P a w) := by
+  have ht := pexPlural_eq_true_iff (D := x) (w := w) (R := Set.univ)
+    (by rwa [Finset.inter_self]) (by rwa [Finset.inter_self]) fun _ _ ↦ trivial
+  rw [notPluralOutcome, ne_eq, Trivalent.compl_eq_undefined_iff, ← ne_eq,
+    pexPlural_ne_undefined_iff_or w h hx, Trivalent.compl_eq_true_iff,
+    Trivalent.compl_eq_false_iff, ht, pexPlural_eq_false_iff]
+  congr 1 <;> simp +contextual
+
+end Outcome
 
 end GuerriniWehbe2025

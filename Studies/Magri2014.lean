@@ -4,6 +4,7 @@ public import Mathlib.Tactic.DeriveFintype
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Pi
 public import Linglib.Semantics.Exhaustification.InnocentExclusion
+public import Linglib.Semantics.Outcome
 
 /-!
 # Magri (2014): An Account for the Homogeneity Effect Triggered by Plural Definites and Conjunction
@@ -428,5 +429,45 @@ theorem strengthened_not_andUnF_eq :
   rw [strengthened_not_andUnF, not_andUnF_eq_not_or]
 
 end Conjunction
+
+/-! ### The outcome of a plural predication -/
+
+section Outcome
+
+variable {Atom : Type*} (x : Finset Atom) (P : Atom → W → Prop) (w : W)
+
+/-- The proposition that some of the `x` are `P`, the weak pole. -/
+def someOf : Set W := {w | ∃ a ∈ x, P a w}
+
+/-- The proposition that all of the `x` are `P`, the strong pole. -/
+def allOf : Set W := {w | ∀ a ∈ x, P a w}
+
+/-- The outcome of *the `x` are `P`* at a world: verified where the doubly strengthened sentence is
+true, falsified where its plain meaning is already false. -/
+noncomputable def pluralOutcome : Outcome :=
+  .ofProps True (w ∈ strengthened primalMates (primal (someOf x P) (allOf x P)) .mystery)
+    (w ∉ primal (someOf x P) (allOf x P) .mystery)
+
+/-- The outcome of *the `x` are not `P`*, with the plural in the scope of negation. -/
+noncomputable def notPluralOutcome : Outcome :=
+  .ofProps True (w ∈ strengthened primalMates (compl ∘ primal (someOf x P) (allOf x P)) .mystery)
+    (w ∉ (compl ∘ primal (someOf x P) (allOf x P)) .mystery)
+
+variable {x P}
+
+theorem allOf_subset_someOf (hx : x.Nonempty) : allOf x P ⊆ someOf x P :=
+  fun _ h ↦ hx.imp fun a ha ↦ ⟨ha, h a ha⟩
+
+theorem pluralOutcome_eq (hx : x.Nonempty) (h : ∃ w, ∀ a ∈ x, P a w) :
+    pluralOutcome x P w = .ofProps True (∀ a ∈ x, P a w) (∀ a ∈ x, ¬ P a w) := by
+  rw [pluralOutcome, strengthened_primal_mystery_eq_strong (allOf_subset_someOf hx) h]
+  simp [primal, someOf, allOf]
+
+theorem notPluralOutcome_eq (hx : x.Nonempty) :
+    notPluralOutcome x P w = .ofProp (∀ a ∈ x, ¬ P a w) := by
+  rw [notPluralOutcome, strengthened_primal_not_mystery (allOf_subset_someOf hx), Outcome.ofProp]
+  simp [primal, someOf]
+
+end Outcome
 
 end Magri2014

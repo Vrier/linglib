@@ -2,6 +2,7 @@ module
 
 public import Linglib.Semantics.Plurality.Homogeneity
 public import Linglib.Pragmatics.Addressing
+public import Linglib.Semantics.Outcome
 public import Studies.Beck2001
 public import Studies.Kriz2016
 public import Studies.KrizChemla2015
@@ -1486,5 +1487,58 @@ theorem fn16_row (hR : ∀ a, ¬ Relation.TransGen (R · · w) a a) (hH : H.Admi
     forall_noneInSitu_iff, forall_noneNeutral_const_iff hij, by decide⟩
 
 end Reciprocals
+
+/-! ### The outcome of a plural predication -/
+
+section Outcome
+
+variable [DecidableEq Atom] (x : Finset Atom) (P : Atom → W → Prop) (w : W)
+
+/-- The outcome of *the `x` are `P`* at a world, for a distributive predicate: verified where every
+candidate is true and falsified where every candidate is false, before an issue narrows them
+down. -/
+noncomputable def pluralOutcome : Outcome :=
+  .ofProps True (TrueOnAll x (reading · fun z w ↦ ∀ a ∈ z, P a w) w)
+    (FalseOnAll x (reading · fun z w ↦ ∀ a ∈ z, P a w) w)
+
+/-- The outcome of *the `x` are not `P`*, with the plural in the scope of negation. -/
+noncomputable def notPluralOutcome : Outcome :=
+  .ofProps True (TrueOnAll x (fun D w ↦ ¬ reading D (fun z w ↦ ∀ a ∈ z, P a w) w) w)
+    (FalseOnAll x (fun D w ↦ ¬ reading D (fun z w ↦ ∀ a ∈ z, P a w) w) w)
+
+variable {x}
+
+theorem pluralOutcome_eq_kriz [∀ a w, Decidable (P a w)] (hx : x.Nonempty) :
+    pluralOutcome x P w = Kriz2016.pluralOutcome x P w := by
+  have ht : TrueOnAll x (reading · fun z w ↦ ∀ a ∈ z, P a w) w ↔ barePlural P x w = .true := by
+    rw [← value_reading_distributive hx P w]
+    unfold value
+    split_ifs <;> simp_all
+  have hf : FalseOnAll x (reading · fun z w ↦ ∀ a ∈ z, P a w) w ↔ barePlural P x w = .false := by
+    rw [falseOnAll_reading hx, barePlural, Trivalent.supervaluation_eq_false_iff]
+    refine ⟨fun h ↦ ⟨hx, fun a ha hP ↦ h {a} (mem_parts.2 ⟨Finset.singleton_nonempty a,
+      Finset.singleton_subset_iff.2 ha⟩) (by simpa using hP)⟩, fun h z hz hP ↦ ?_⟩
+    obtain ⟨a, ha⟩ := (mem_parts.1 hz).1
+    exact h.2 a ((mem_parts.1 hz).2 ha) (hP a ha)
+  rw [pluralOutcome, Kriz2016.pluralOutcome, ht, hf]
+
+theorem pluralOutcome_eq (hx : x.Nonempty) :
+    pluralOutcome x P w = .ofProps True (∀ a ∈ x, P a w) (∀ a ∈ x, ¬ P a w) := by
+  classical exact (pluralOutcome_eq_kriz P w hx).trans (Kriz2016.pluralOutcome_eq P w hx)
+
+theorem notPluralOutcome_eq (hx : x.Nonempty) :
+    notPluralOutcome x P w = .ofProps True (∀ a ∈ x, ¬ P a w) (∀ a ∈ x, P a w) := by
+  have hf : FalseOnAll x (reading · fun z w ↦ ∀ a ∈ z, P a w) w ↔ ∀ a ∈ x, ¬ P a w := by
+    rw [falseOnAll_reading hx]
+    refine ⟨fun h a ha hP ↦ h {a} (mem_parts.2 ⟨Finset.singleton_nonempty a,
+      Finset.singleton_subset_iff.2 ha⟩) (by simpa using hP), fun h z hz hP ↦ ?_⟩
+    obtain ⟨a, ha⟩ := (mem_parts.1 hz).1
+    exact h a ((mem_parts.1 hz).2 ha) (hP a ha)
+  have ht := trueOnAll_reading x (fun z w ↦ ∀ a ∈ z, P a w) w
+  rw [notPluralOutcome, ← falseOnAll_iff_trueOnAll_not, hf]
+  simp only [FalseOnAll, not_not]
+  exact congrArg _ (propext ht)
+
+end Outcome
 
 end KrizSpector2021
