@@ -4,7 +4,6 @@ public import Linglib.Data.Examples.Elliott2023
 public import Linglib.Semantics.Dynamic.Bilateral
 public import Linglib.Semantics.Dynamic.FileChange
 public import Linglib.Semantics.Dynamic.State.OfFile
-public import Linglib.Semantics.Outcome
 public import Mathlib.Order.Setoid.Basic
 
 /-!
@@ -491,103 +490,5 @@ theorem assertable_not_familiar :
   rcases hp with rfl | rfl
   · exact subset_lowerClosure h₁
   · exact ⟨_, h₁, Possibility.le_update_of_notMem (by simp [p₀]) _⟩
-
-/-! ### The outcome of the donkey disjunction
-
-The donkey disjunction is evaluated at the initial state over the worlds of the context, and read at
-one of them. Asserted plainly it is verified where its positive update keeps the world and falsified
-where its negative update does, so a world with bathrooms of both kinds does both. Asserted
-exhaustively it is verified, or falsified, where the exhaustive assertion of the sentence, or of its
-negation, keeps the world. The question under discussion matters only at a world with bathrooms of
-both kinds. -/
-
-section Outcome
-
-variable (B U : E → W → Prop)
-
-/-- The state that has every world of the context and no referent. -/
-def initial (W E : Type*) : Set (Possibility W Unit (Part E)) :=
-  (⊤ : State W Unit E)
-
-theorem novel_initial : State.Novel (initial W E) () := by
-  rintro _ ⟨w, rfl⟩
-  simp [Possibility.bot]
-
-theorem world_image_initial : Possibility.world '' initial W E = Set.univ :=
-  Set.eq_univ_of_forall fun w ↦ ⟨_, ⟨w, rfl⟩, rfl⟩
-
-/-- The outcome of the donkey disjunction at a world, before exhaustification. -/
-noncomputable def bathroomOutcome (w : W) : Outcome :=
-  .ofProps ((donkey B U ()).Assertable (initial W E))
-    (w ∈ Possibility.world '' (donkey B U ()).positive (initial W E))
-    (w ∈ Possibility.world '' (donkey B U ()).negative (initial W E))
-
-/-- The outcome of the donkey disjunction at a world, asserted exhaustively relative to the question
-under discussion `Q`. -/
-noncomputable def bathroomOutcomeExh (Q : Setoid W) (w : W) : Outcome :=
-  .ofProps ((donkey B U ()).Assertable (initial W E))
-    (w ∈ Possibility.world '' exhAssert Q (donkey B U ()) (initial W E))
-    (w ∈ Possibility.world '' exhAssert Q (~(donkey B U ())) (initial W E))
-
-theorem mem_world_positive_initial [Nonempty E] {w : W} :
-    w ∈ Possibility.world '' (donkey B U ()).positive (initial W E) ↔
-      (¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w := by
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    rcases (mem_positive_donkey B U novel_initial).1 hp with ⟨-, h⟩ | ⟨q, -, e, rfl, h⟩
-    exacts [.inl (not_exists.2 h), .inr ⟨e, h⟩]
-  · rintro (h | ⟨e, h⟩)
-    · exact ⟨.bot w, (mem_positive_donkey B U novel_initial).2
-        (.inl ⟨⟨w, rfl⟩, not_exists.1 h⟩), rfl⟩
-    · exact ⟨_, (mem_positive_donkey B U novel_initial).2
-        (.inr ⟨.bot w, ⟨w, rfl⟩, e, rfl, h⟩), rfl⟩
-
-theorem mem_world_negative_initial {w : W} :
-    w ∈ Possibility.world '' (donkey B U ()).negative (initial W E) ↔ ∃ e, B e w ∧ ¬ U e w := by
-  rw [mem_world_negative_donkey]
-  exact and_iff_right ⟨.bot w, ⟨w, rfl⟩, rfl⟩
-
-theorem bathroomOutcome_eq [Nonempty E] (w : W) :
-    bathroomOutcome B U w =
-      .ofProps True ((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w) (∃ e, B e w ∧ ¬ U e w) := by
-  rw [bathroomOutcome, mem_world_positive_initial, mem_world_negative_initial,
-    eq_true (assertable_donkey B U novel_initial)]
-
-theorem mem_world_exhAssert_initial (Q : Setoid W) (φ : BilateralUpdate W Unit E) {w : W} :
-    w ∈ Possibility.world '' exhAssert Q φ (initial W E) ↔
-      w ∈ Possibility.world '' φ.positive (initial W E) ∧
-        ∃ w', Q w w' ∧ w' ∉ Possibility.world '' φ.negative (initial W E) := by
-  simp only [exhAssert, world_image_initial, Set.mem_univ, true_and]
-  constructor
-  · rintro ⟨p, ⟨hp, h⟩, rfl⟩
-    exact ⟨⟨p, hp, rfl⟩, h⟩
-  · rintro ⟨⟨p, hp, rfl⟩, h⟩
-    exact ⟨p, ⟨hp, h⟩, rfl⟩
-
-/-- The exhaustified disjunction is verified at a world that verifies the plain one and shares a cell
-of the question with a world where every bathroom is in a funny place. It is falsified at a world
-that falsifies the plain one and shares a cell with a world that does not verify it. -/
-theorem bathroomOutcomeExh_eq [Nonempty E] (Q : Setoid W) (w : W) :
-    bathroomOutcomeExh B U Q w = .ofProps True
-      (((¬ ∃ e, B e w) ∨ ∃ e, B e w ∧ U e w) ∧ ∃ w', Q w w' ∧ ∀ e, B e w' → U e w')
-      ((∃ e, B e w ∧ ¬ U e w) ∧ ∃ w', Q w w' ∧ (∃ e, B e w') ∧ ∀ e, B e w' → ¬ U e w') := by
-  rw [bathroomOutcomeExh, mem_world_exhAssert_initial, mem_world_exhAssert_initial, positive_neg,
-    negative_neg, eq_true (assertable_donkey B U novel_initial)]
-  simp only [mem_world_positive_initial, mem_world_negative_initial, not_exists, not_and, not_not,
-    not_or, not_forall]
-
-/-- Where no two bathrooms of a world differ, exhaustification changes nothing, whatever the
-question. -/
-theorem bathroomOutcomeExh_eq_bathroomOutcome [Nonempty E] (Q : Setoid W) {w : W}
-    (h : ¬ ((∃ e, B e w ∧ U e w) ∧ ∃ e, B e w ∧ ¬ U e w)) :
-    bathroomOutcomeExh B U Q w = bathroomOutcome B U w := by
-  rw [bathroomOutcomeExh_eq, bathroomOutcome_eq]
-  congr 1
-  · refine propext (and_iff_left_of_imp fun hv ↦ ⟨w, Q.refl w, fun e hB ↦ by_contra fun hU ↦ ?_⟩)
-    exact hv.elim (fun hn ↦ hn ⟨e, hB⟩) fun hs ↦ h ⟨hs, e, hB, hU⟩
-  · exact propext (and_iff_left_of_imp fun ⟨e, hB, hU⟩ ↦
-      ⟨w, Q.refl w, ⟨e, hB⟩, fun e' hB' hU' ↦ h ⟨⟨e', hB', hU'⟩, e, hB, hU⟩⟩)
-
-end Outcome
 
 end Elliott2023
