@@ -1,0 +1,172 @@
+# The standing of the definitions and assumptions of `Linglib/Semantics/Conditionals/`, as analyses
+# of the counterfactual. See `standing/README.md` for what the fields mean.
+#
+# No label here has been accepted: none has an `rfc`, so each is shown as proposed. The labels were
+# drafted by an agent from the surveys' text online. Who accepts and who rejects an assumption is as
+# the surveys report it: the works under `accept` and `reject` were not opened to check it.
+
+area = "conditionals"
+title = "Counterfactual conditionals"
+
+[[item]]
+decl = "Conditional.variablyStrictImp"
+kind = "definition"
+label = "standard"
+says = """
+*If p, q* is true when `q` holds at every accessible `p`-world from some point on as the `p`-worlds
+come closer (Lewis's similarity semantics).
+"""
+accept = ["lewis-1973b"]
+reject = ["von-fintel-1999"]
+rivals = ["Conditional.horizonCounterfactual"]
+separated_by = ["Lewis1973b.mem_strictImp_of_sobel", "Lewis1973b.sobel",
+                "Conditional.antitone_posExt_horizonCounterfactual_iff"]
+case = """
+Sobel sequences: *If Otto had come, it would have been lively; but if Otto and Anna had come, it
+would have been dreary.* The order of the two matters to the dynamic strict analysis and not to
+the similarity semantics.
+"""
+notes = """
+Standard as the version most work starts from, not as undisputed: the dynamic strict analysis is a
+live rival. The clause makes none of the assumptions below, so each can be added to it or left out.
+"""
+
+[[item.survey]]
+key = "starr-2019"
+at = "§2.3 and §2.2.1"
+says = "Stalnaker's and Lewis's are still the most popular similarity analyses; a second wave of strict analyses is a rival."
+
+[[item.survey]]
+key = "von-fintel-2011"
+at = "§3.2 and §3.4"
+says = "Counts Stalnaker's and Lewis's among the classic analyses, and sets out the dynamic strict analysis as an alternative."
+
+[[item]]
+decl = "Conditional.IsWeaklyCentered"
+kind = "assumption"
+label = "standard"
+says = "No world is closer to a world than that world itself."
+notes = """
+It gives modus ponens, which is accepted for simple counterfactuals. For a consequent that is itself
+a conditional modus ponens is disputed, and the label does not cover that case. Neither survey says
+outright that the assumption is standard, so this label rests on less than the others.
+"""
+
+[[item.survey]]
+key = "starr-2019"
+at = "supplement, §A.1"
+says = "Weak centering corresponds to modus ponens, accepted for simple counterfactuals and disputed for right-nested ones."
+
+[[item.survey]]
+key = "egre-rott-2021"
+at = "§3.3"
+says = "Its axiom (SM) is in the systems SS, VW, VC and C2, and is not among the principles called controversial (CS, CMon, RMon, CEM)."
+
+[[item]]
+decl = "Conditional.IsCentered"
+kind = "assumption"
+label = "contested"
+says = "Every world is strictly closer to itself than any other world is."
+accept = ["lewis-1973b", "stalnaker-1968"]
+reject = ["bennett-1974"]
+separated_by = ["Conditional.inter_subset_variablyStrictImp"]
+case = """
+Whether the truth of `p` and `q` is enough for *if p, it would be that q*, when the two have nothing
+to do with each other.
+"""
+
+[[item.survey]]
+key = "starr-2019"
+at = "supplement, §A.1"
+says = "Lewis and Stalnaker accept the inference from *p and q* to *if p, q*; Bennett would give strong centering up."
+
+[[item.survey]]
+key = "egre-rott-2021"
+at = "§3.3"
+says = "Lists conjunctive sufficiency (CS) among the controversial principles."
+
+[[item]]
+decl = "Conditional.LimitAssumption"
+kind = "assumption"
+label = "contested"
+says = "Antecedent-worlds do not get closer without end: each has a closest one at least as close."
+accept = ["stalnaker-1968", "stalnaker-1981"]
+reject = ["lewis-1973b"]
+separated_by = ["Conditional.forall_mem_variablyStrictImp_iff_mem_orderingImp",
+                "Conditional.forall_mem_variablyStrictImp_of_sInter_subset_iff",
+                "Lewis1973b.minimals_lineSim", "Lewis1973b.not_mem_variablyStrictImp_line_two"]
+case = "*If this line were over an inch long, …*, where no length over an inch is the closest to an inch."
+notes = """
+The weight of opinion is for the assumption: Égré and Rott say that most researchers are ready
+to endorse it. It is contested because Lewis, whose semantics is the base here, rejects it.
+"""
+
+[[item.survey]]
+key = "starr-2019"
+at = "supplement, §A.3"
+says = "Stalnaker accepts it and Lewis rejects it, on the case of the line."
+
+[[item.survey]]
+key = "egre-rott-2021"
+at = "§3.2.1"
+says = "Most researchers are ready to endorse it, while Lewis rejects it."
+
+[[item.survey]]
+key = "von-fintel-2011"
+at = "§3.2"
+says = "Lewis makes neither this assumption nor uniqueness; the survey itself adopts this one and not uniqueness."
+
+[[item]]
+decl = "Conditional.StalnakerAssumption"
+kind = "assumption"
+label = "contested"
+says = "Every possible antecedent has exactly one closest world."
+accept = ["stalnaker-1968", "stalnaker-1981"]
+reject = ["lewis-1973b"]
+separated_by = ["Conditional.stalnakerAssumption_iff_forall_mem_or_compl",
+                "Lewis1973b.not_cem_of_tie", "Lewis1973b.not_cem_line"]
+case = """
+*If Bizet and Verdi had been compatriots, they would have been Italian*, or else *they would not
+have been Italian*: whether one of the two must be true.
+"""
+notes = """
+Stalnaker answers the case with supervaluations over the ways of breaking the tie, which no file of
+`Semantics/Conditionals/` states yet.
+"""
+
+[[item.survey]]
+key = "starr-2019"
+at = "supplement, §A.2"
+says = "Stalnaker defends uniqueness and conditional excluded middle; Lewis rejects them, on the case of Bizet and Verdi."
+
+[[item.survey]]
+key = "egre-rott-2021"
+at = "§3.2.2 and §3.3"
+says = "Conditional excluded middle corresponds to there being at most one closest world, and is controversial."
+
+[[item]]
+decl = "Conditional.might"
+kind = "definition"
+label = "contested"
+says = "*If p, might q* is the dual of *would*: it is not the case that if p, would not q."
+accept = ["lewis-1973b"]
+reject = ["stalnaker-1981", "stalnaker-1984"]
+separated_by = ["Conditional.StalnakerAssumption.mem_might_iff"]
+case = """
+*If I had gone out I might have gone shopping, but it is not true that I would have.* With
+conditional excluded middle and the dual definition this is a contradiction.
+"""
+notes = """
+On the rival view *might* takes scope over the whole conditional. No declaration states that view
+yet.
+"""
+
+[[item.survey]]
+key = "starr-2019"
+at = "supplement, §A.2"
+says = "Stalnaker keeps conditional excluded middle by giving *might* wide scope instead of Lewis's duality."
+
+[[item.survey]]
+key = "egre-rott-2021"
+at = "§8.1"
+says = "Lewis endorses Duality and Stalnaker rejects it."
