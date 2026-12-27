@@ -1,7 +1,8 @@
 # `blueprint/`: study pages
 
-Pages that present a study in ordinary semantic notation, with the Lean behind each definition and
-result. They are written in [Verso](https://github.com/leanprover/verso) with
+Pages that present formal semantics in ordinary notation, with the Lean behind each definition and
+result. A topic page sets the theories of one phenomenon side by side, from `Comparisons/`. A paper
+page follows one study. They are written in [Verso](https://github.com/leanprover/verso) with
 [Verso Blueprint](https://github.com/leanprover/verso-blueprint).
 
 This is a Lake package of its own, the nested layout Verso Blueprint describes for an existing
@@ -22,8 +23,11 @@ moves to a new Lean version, `lean-toolchain`, the mathlib pin and the Verso Blu
 
 ## Adding a page
 
-1. Write `StudyPages/{AuthorYear}.lean`, with `StudyPages/KratzerShimoyama2002.lean` as a model.
-2. Include it in `StudyPages/Book.lean`.
+1. For a paper, write `StudyPages/{AuthorYear}.lean`, with `StudyPages/KratzerShimoyama2002.lean` as
+   a model. For a topic, write `StudyPages/Topics/{Topic}.lean`, with
+   `StudyPages/Topics/FreeChoice.lean` as a model. It needs a comparison with an `Exhibit` in
+   `Comparisons/Explorer.lean`.
+2. Include it in `StudyPages/Book.lean`, and add it to the table there.
 3. Open the namespaces whose notation the Lean statements should be printed with in
    `BlueprintMain.lean`.
 
@@ -35,6 +39,10 @@ On a page:
 - `{examples AuthorYear "ex16, ex17"}` prints glossed examples from `Linglib/Data/Examples/`, with
   their numbers and judgment marks. `(gloss := false)` leaves out the gloss line.
 - `{definitions AuthorYear "opExists"}` prints definitions as the study file writes them.
+- `{predictions Explorer.freeChoice}` tabulates what each theory predicts, computed from the
+  comparison. `{judgments …}`, `{assumptions …}` and `{uncovered …}` print the comparison's judgments
+  with the theories that fit them, what it assumes, and what it leaves out.
+- `{references "fox-2007, aloni-2022"}` prints entries of `references.bib`.
 
 Lean checks the declarations, and that the page refers to ones that exist. It does not check that the
 prose and formulas of a page say what the declarations say. That takes a reader.

@@ -4,6 +4,7 @@ public import VersoManual
 public import VersoBlueprint
 public import Studies.KratzerShimoyama2002
 public import StudyPages.Example
+public import StudyPages.Macros
 public import StudyPages.Source
 public meta import StudyPages.Source
 
@@ -15,16 +16,6 @@ open scoped KratzerShimoyama2002 ModalLogic
 
 set_option verso.blueprint.autoDeps true
 set_option verso.blueprint.foldCodeBlocks true
-
-tex_prelude r#"
-\newcommand{\sem}[1]{[\![#1]\!]}
-\newcommand{\opE}{[\exists]}
-\newcommand{\opA}{[\forall]}
-\newcommand{\opN}{[\mathrm{Neg}]}
-\newcommand{\acc}{\mathrel{R}}
-\newcommand{\claim}{c}
-\newcommand{\lex}[1]{\textit{#1}}
-"#
 
 #doc (Manual) "Kratzer and Shimoyama (2002): Indeterminate pronouns" =>
 %%%
