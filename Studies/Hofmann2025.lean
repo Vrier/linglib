@@ -5,7 +5,6 @@ public import Linglib.Semantics.Dynamic.Update.ContextChange
 public import Linglib.Semantics.Dynamic.Intensional
 public import Linglib.Semantics.Dynamic.Update.Antidomain
 public import Linglib.Semantics.Dynamic.RegisterStructure.Basic
-public import Linglib.Semantics.Outcome
 
 /-!
 # Hofmann (2025): Anaphoric Accessibility with Flat Update
@@ -832,22 +831,5 @@ theorem exists_isWitness_modalSub :
     exact (dox₃_subset_iff _).mpr (by simp)
 
 end Rows
-
-/-! ### The outcome of the bathroom disjunction -/
-
-/-- The outcome of *there isn't an `R`, or it is `S`* at a world. The disjunction is verified where a
-speaker can commit to just that world by asserting it, and falsified where a speaker can by
-asserting its negation. A pronoun without a referent only narrows the commitments, so nothing here
-counts as a presupposition failure. -/
-noncomputable def bathroomOutcome (R S : E → W → Prop) (w : W) : Outcome :=
-  .ofProps True (nullAssignment ∈ (thereIsntOr R S {w}).dom)
-    (nullAssignment ∈ (((existential R υ).not.or (predicate S υ)).not.dec {w}).dom)
-
-theorem bathroomOutcome_eq (R S : E → W → Prop) (w : W) :
-    bathroomOutcome R S w = .ofProp ((¬ ∃ e, R e w) ∨ ∃ e, R e w ∧ S e w) := by
-  rw [bathroomOutcome, Outcome.ofProp, mem_dom_or_not_predicate,
-    (introduces_existential.not.hasTruthSet_or_predicate).not.mem_dom_dec]
-  simp only [Set.singleton_subset_iff, Set.mem_compl_iff, Set.mem_union, mem_witnessed,
-    Pi.inf_apply, inf_Prop_eq]
 
 end Hofmann2025

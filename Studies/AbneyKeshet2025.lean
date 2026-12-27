@@ -3,7 +3,6 @@ module
 public import Linglib.Core.Data.Fin.VecNotation
 public import Linglib.Logic.PIP.Felicity
 public import Linglib.Logic.PIP.Intensional
-public import Linglib.Semantics.Outcome
 public import Linglib.Data.Examples.AbneyKeshet2025
 
 /-!
@@ -659,48 +658,6 @@ theorem felicitous_bathroom143_iff (hw : h .w = world w₀) :
     Sum.inl.injEq, exists_eq_right, felicitous_pred₁,
     felicitous_sgPronoun_iff_existsUnique S h (felicitous_bathroomX S)
       (realize_sigmaB_bathroomX S h hw), implies_true, true_and, and_true]
-
-/-- Where the bathroom disjunction is felicitous, it is true iff there is no bathroom here or the
-bathroom here is in a funny place. -/
-theorem realize_bathroom143_iff (hw : h .w = world w₀) :
-    bathroom143.expandSelf.Realize S.model h ↔
-      (¬ ∃ e, S.rel .bathroom w₀ ![e] ∧ S.rel .here w₀ ![e]) ∨
-        (∃ e, S.rel .bathroom w₀ ![e] ∧ S.rel .here w₀ ![e]) ∧
-          ∀ e, S.rel .bathroom w₀ ![e] ∧ S.rel .here w₀ ![e] → S.rel .funnyPlace w₀ ![e] := by
-  rw [expandSelf_bathroom143]
-  simp only [Formula.realize_conj, Formula.realize_disj, Formula.realize_neg,
-    Formula.realize_labelDef, and_true, realize_mem_world S h hw, realize_sigmaW_bathroomX,
-    Set.mem_image, Set.mem_ofPred_eq, Sum.inl.injEq, exists_eq_right, realize_pred₁, hw, world_inj,
-    exists_eq_left', Term.sgPronoun, Term.realize_presup, realize_sigmaB_bathroomX S h hw,
-    Set.image_nonempty, Set.image_subset_image_iff Sum.inr_injective]
-  rfl
-
-/-- The scenario in which the bathrooms, all of them here, are `B` and the things in a funny place
-are `U`. -/
-def bathroomScenario (B U : E → W → Prop) : Scenario W E where
-  acc _ _ := False
-  most _ _ := False
-  rel c w es := match c with
-    | .bathroom => B (es 0) w
-    | .here => True
-    | .funnyPlace => U (es 0) w
-    | _ => False
-
-/-- The outcome of the bathroom disjunction at a world: its classical truth value, and whether its
-translation is felicitous. The two are independent in PIP, so an infelicitous disjunction still has
-a truth value. -/
-noncomputable def bathroomOutcome (B U : E → W → Prop) (w : W) : Outcome :=
-  .ofProps (bathroom143.expandSelf.Felicitous (bathroomScenario B U).model fun _ => world w)
-    (bathroom143.expandSelf.Realize (bathroomScenario B U).model fun _ => world w)
-    (Formula.Realize (bathroomScenario B U).model (fun _ => world w) (.neg bathroom143.expandSelf))
-
-theorem bathroomOutcome_eq (B U : E → W → Prop) (w : W) :
-    bathroomOutcome B U w = .ofProps ((∃ e, B e w) → ∃! e, B e w)
-      ((¬ ∃ e, B e w) ∨ (∃ e, B e w) ∧ ∀ e, B e w → U e w)
-      ¬ ((¬ ∃ e, B e w) ∨ (∃ e, B e w) ∧ ∀ e, B e w → U e w) := by
-  rw [bathroomOutcome, Formula.realize_neg, felicitous_bathroom143_iff _ (fun _ => world w) rfl,
-    realize_bathroom143_iff _ (fun _ => world w) rfl]
-  simp [bathroomScenario]
 
 /-! ### Donkey pronouns -/
 
