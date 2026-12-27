@@ -18,7 +18,7 @@ An RFC (request for comments) is a proposal of a page or two, discussed before t
 
 - add, replace or remove a definition that studies by different authors build on;
 - decide how rival theories are compared, or what types they share to be compared;
-- call a shared definition the standard one, or change that;
+- accept a label that calls a shared definition or assumption standard or contested, or change one;
 - change this process, or the rules on where files go.
 
 You do not need one to formalize a paper, add a language or data, prove something about existing
@@ -75,6 +75,14 @@ the other two kinds of review:
 - only people sign.
 
 Before an RFC proposes a definition as the standard one, the items it rests on should be signed.
+
+## Labels
+
+Whether a definition or assumption is standard or contested is recorded in `standing/<area>.toml`, a
+format proposed in a [separate pull request](https://github.com/Vrier/linglib/pull/3). A label is
+only proposed until its `rfc` field names an accepted RFC. The label file holds the evidence: the
+surveys that present a definition as standard, or the rivals of a contested one and what separates
+them. The RFC is where that evidence is argued over.
 
 ## Work drafted with AI
 
