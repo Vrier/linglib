@@ -31,4 +31,5 @@ input_dir exampleData where
 
 @[default_target]
 lean_lib StudyPages where
+  globs := #[.submodules `StudyPages]
   needs := #[exampleData]
