@@ -10,7 +10,6 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Tactic.FinCases
-public import Linglib.Semantics.Outcome
 
 /-!
 # Bar-Lev and Fox 2020: Free choice, simplification, and Innocent Inclusion
@@ -627,47 +626,5 @@ theorem simplificationMost
     exact ⟨w, hPQ, hP, hQ, hPQ.overlaps, hP.overlaps, hQ.overlaps, fun h ↦ hB h.overlaps, hB⟩
 
 end Most
-
-/-! ### The outcome of a permission sentence -/
-
-section Outcome
-
-variable (R : SetRel W W) (a b : Set W) (w : W)
-
-/-- The outcome of *you may `a` or `b`* at a world: verified where the exhaustified sentence is true
-and falsified where its literal meaning is false. -/
-noncomputable def mayOutcome : Outcome :=
-  .ofProps True (w ∈ exhᴵᴱ⁺ᴵᴵ (fcAlts R a b) (R.preimage (a ∪ b))) (w ∉ R.preimage (a ∪ b))
-
-/-- The outcome of *you may not `a` or `b`* at a world, with the negated alternatives. -/
-noncomputable def mayNotOutcome : Outcome :=
-  .ofProps True (w ∈ exhᴵᴱ⁺ᴵᴵ (compl '' fcAlts R a b) (R.preimage (a ∪ b))ᶜ)
-    (w ∉ (R.preimage (a ∪ b))ᶜ)
-
-variable {R a b}
-
-theorem mayOutcome_eq (hF : FreeChoiceWitnesses R a b) :
-    mayOutcome R a b w = .ofProps True
-      ((w ∈ R.preimage a ∧ w ∈ R.preimage b) ∧ w ∉ R.preimage (a ∩ b))
-      (w ∉ R.preimage a ∧ w ∉ R.preimage b) := by
-  rw [mayOutcome, freeChoice hF, preimage_union]
-  simp only [Set.mem_sdiff, Set.mem_inter_iff, Set.mem_union, not_or]
-
-/-- Every negated alternative is entailed by the negated sentence. -/
-theorem compl_preimage_subset_of_mem {q : Set W} (hq : q ∈ compl '' fcAlts R a b) :
-    (R.preimage (a ∪ b))ᶜ ⊆ q := by
-  obtain ⟨r, hr, rfl⟩ := hq
-  refine Set.compl_subset_compl.2 ?_
-  rcases hr with rfl | rfl | rfl | rfl
-  exacts [le_rfl, preimage_mono Set.subset_union_left, preimage_mono Set.subset_union_right,
-    preimage_mono (Set.inter_subset_left.trans Set.subset_union_left)]
-
-theorem mayNotOutcome_eq (hn : (R.preimage (a ∪ b))ᶜ.Nonempty) :
-    mayNotOutcome R a b w = .ofProp (w ∉ R.preimage a ∧ w ∉ R.preimage b) := by
-  rw [mayNotOutcome, exhII_eq_self_of_forall_subset (fun _ ↦ compl_preimage_subset_of_mem) hn,
-    Outcome.ofProp, preimage_union]
-  simp only [Set.mem_compl_iff, Set.mem_union, not_or]
-
-end Outcome
 
 end BarLevFox2020

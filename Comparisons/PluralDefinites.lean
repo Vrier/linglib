@@ -1,22 +1,18 @@
 module
 
+public import Comparisons.Outcomes.PluralDefinites
 public import Linglib.Data.Examples.BarLev2021
-public import Studies.BarLev2021
-public import Studies.GuerriniWehbe2025
-public import Studies.Kriz2016
 public import Studies.KrizChemla2015
-public import Studies.KrizSpector2021
-public import Studies.Magri2014
 
 /-!
 # Five theories of plural definites
 
 *The kids laughed* conveys that all of them did, and *the kids didn't laugh* that none did. Five
 studies say why, and differ in what they say of either sentence where only some of the kids laughed.
-Each study maps its own analysis to an `Outcome` at a world, and this file runs the five on the same
-scenarios. There are three: all, some but not all, or none of the plurality has the property, and
-every world is in exactly one. All five agree on the first and the last. Where only some of the
-plurality has the property, they say the following.
+`Comparisons/Outcomes/PluralDefinites.lean` maps each analysis to an `Outcome` at a world, and this
+file runs the five on the same scenarios. There are three: all, some but not all, or none of the
+plurality has the property, and every world is in exactly one. All five agree on the first and the
+last. Where only some of the plurality has the property, they say the following.
 
 | Logical form | Križ | Križ and Spector | Magri | Bar-Lev | Guerrini and Wehbe |
 |---|---|---|---|---|---|
@@ -83,7 +79,7 @@ the negated sentence not accommodated below negation.
 namespace PluralDefinites
 
 open Bilattice Exhaustification
-open BarLev2021 (atom)
+open _root_.BarLev2021 (atom)
 
 attribute [local simp] Outcome.ofProp Outcome.ofProps Outcome.true Outcome.false Outcome.gap
   Outcome.failure FOUR.T FOUR.F FOUR.U
@@ -423,7 +419,7 @@ section NonMaximal
 
 variable [Fintype Atom] [DecidableEq Atom]
 
-open KrizSpector2021 (issue TrueOnRelevant reading readP)
+open _root_.KrizSpector2021 (issue TrueOnRelevant reading readP)
 
 /-- Where the issue is only whether at least `n` of the plurality have the property, and some but
 fewer do, the negated sentence is usable on Križ's theory and true on Križ and Spector's. With
