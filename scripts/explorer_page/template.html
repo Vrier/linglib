@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Judgments and theories | Linglib</title>
-<meta name="description" content="Set judgments and added assumptions against rival semantic theories, and see which survive.">
-<meta name="claude:search" content="An interactive explorer for formal semantics. A reader draws a situation, accepts or sets aside judgments, adds assumptions, and sees which rival theories of bathroom disjunctions, plural definites, neg-raising and free choice survive, and which case to test next. Plain page with a drawing, a list of theories and a colored prediction table; also called a theory comparison tool or minimal-pair finder.">
+<meta name="description" content="What rival semantic theories predict, which judgments decide between them, and which assumptions change that.">
+<meta name="claude:search" content="A reference and comparison tool for formal semanticists. For bathroom disjunctions, plural definites, definite descriptions, presupposition projection, neg-raising, free choice and knowing who, it gives each theory's truth conditions, a table of predictions by sentence and scenario, the reported judgments with sources and which theories they tell against, the auxiliary assumptions that would rescue a theory, and the cases that still separate the theories. Plain page of tables and text; also called a theory comparison tool or minimal-pair finder.">
 <!--SITE_HEAD-->
 <!--EXPLORER_STYLE-->
 </head>
@@ -14,34 +14,34 @@
 <main class="main">
 <div class="wide">
 <h1>Judgments and theories</h1>
-<p>Accept the judgments you trust, add assumptions, and see which theories survive.</p>
 <nav class="topics" id="topics" aria-label="Phenomena"></nav>
-<div class="cols">
-  <div>
-    <h2>A situation</h2>
-    <div id="drawing"></div>
-    <p class="note" id="hint"></p>
-    <p id="where" aria-live="polite"></p>
-    <ol class="said" id="said"></ol>
-    <h2>Published judgments</h2>
-    <div id="evidence"></div>
-  </div>
-  <div>
-    <h2>The theories</h2>
-    <div id="theories" aria-live="polite"></div>
-  </div>
-</div>
-<h2>Every case</h2>
+<p id="issue"></p>
+<h2>Predictions</h2>
 <div class="bar">
-  <label><input type="checkbox" id="only"> Only where the theories differ</label>
+  <label><input type="checkbox" id="all"> Also where the theories agree</label>
   <button class="act" id="copy">Copy a summary</button>
   <button class="act" id="reset">Start over</button>
   <span class="note" id="said-copy" role="status"></span>
 </div>
 <div class="scroll"><table id="cases"></table></div>
-<h2>What to test next</h2>
-<div id="next"></div>
-<h2>What is proved and what is assumed</h2>
+<div class="cols">
+  <div>
+    <h2>The theories</h2>
+    <div id="theories" aria-live="polite"></div>
+  </div>
+  <div>
+    <h2>Reported judgments</h2>
+    <p class="note">The theories are held to the ones ticked.</p>
+    <div id="evidence"></div>
+    <h2>Cases that decide</h2>
+    <div id="next"></div>
+    <h2>Proved of the theories</h2>
+    <ul id="results"></ul>
+    <h2>Not covered</h2>
+    <ul id="missing"></ul>
+  </div>
+</div>
+<h2>What the table assumes</h2>
 <div id="basis"></div>
 </div>
 </main>
@@ -55,58 +55,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const link = (href, text, title = "") => href
   ? `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ""}>${esc(text)}</a>` : esc(text);
 const proof = (name) => `<code>${link(DATA.proofs[name], name)}</code>`;
+const prose = (s) => esc(s).replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const work = (key, text) => link(DATA.works[key].href, text ?? DATA.works[key].cite, DATA.works[key].title);
 
-/* The drawings. Each is a function of a bit mask, whose scenario Lean has computed. */
-const lines = (d, extra = "") => `<path d="${d}" fill="none" stroke="var(--draw)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
-const spot = (i, on, label, x, y, w, h, inner) =>
-  `<g role="button" tabindex="0" data-bit="${i}" aria-pressed="${on}" aria-label="${esc(label)}"><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="transparent"/>${inner}</g>`;
-const tub = (x, y) => `<g transform="translate(${x} ${y})"><path d="M4 26h66v8a16 16 0 0 1-16 16H20A16 16 0 0 1 4 34z" fill="var(--draw)"/><path d="M16 50v6M58 50v6M10 26V8a6 6 0 0 1 12 0" fill="none" stroke="var(--draw)" stroke-width="3" stroke-linecap="round"/><g fill="var(--draw)" opacity=".45"><circle cx="38" cy="19" r="5"/><circle cx="48" cy="15" r="4"/><circle cx="56" cy="20" r="4"/></g></g>`;
-const kid = (x, y, on) => `<g transform="translate(${x} ${y})"><path d="M-30 78c0-32 14-44 30-44s30 12 30 44z" fill="${on ? "var(--draw)" : "var(--faint)"}"/><circle r="27" fill="var(--theme)" stroke="var(--draw)" stroke-width="2.5"/><path d="M-25-9C-18-32 18-32 25-9 10-17-8-16-25-9z" fill="var(--draw-2)"/>${on ? '<path d="M-13 5a13 13 0 0 0 26 0z" fill="var(--draw)"/>' + lines("M-14-3l4-4 4 4M6-3l4-4 4 4") : '<g fill="var(--draw)"><circle cx="-9" cy="-3" r="2.5"/><circle cx="9" cy="-3" r="2.5"/></g>' + lines("M-8 11h16")}</g>`;
-const mary = (x, y) => `<g fill="var(--draw-2)"><circle cx="${x}" cy="${y}" r="7"/><path d="M${x - 9} ${y + 30}l5-20h8l5 20z"/></g>`;
-const DRAW = {
-  bathroom: {
-    hint: "Click a room to put a bathroom in it or take it out.",
-    marks: [0, 1, 8, 3, 9, 24],
-    svg: (m) => `<svg viewBox="0 0 360 250"><path d="M20 78L180 12l160 66z" fill="var(--draw-2)"/><rect x="34" y="78" width="292" height="164" fill="none" stroke="var(--draw)" stroke-width="3"/>${lines("M34 160h292M131 78v164M229 78v164")}${[0, 1, 2, 3, 4, 5].map((i) => {
-      const x = 36 + (i % 3) * 97, y = i < 3 ? 80 : 162, on = m >> i & 1;
-      return spot(i, !!on, `Bathroom ${i < 3 ? "upstairs" : "downstairs"}, room ${i % 3 + 1}`, x + 3, y + 2, 90, 74, on ? tub(x + 11, y + 12) : "");
-    }).join("")}</svg>`,
-  },
-  plurals: {
-    hint: "Click a kid to have them laugh or not.",
-    marks: [15, 3, 0],
-    svg: (m) => `<svg viewBox="0 0 360 150">${[0, 1, 2, 3].map((i) => spot(i, !!(m >> i & 1), `Kid ${i + 1} laughed`, 6 + i * 88, 6, 84, 138, kid(48 + i * 88, 50, m >> i & 1))).join("")}</svg>`,
-  },
-  "neg-raising": {
-    hint: "Each picture is a way things might be. Click one to have Bill think it possible or rule it out.",
-    marks: [3, 12, 15],
-    svg: (m) => `<svg viewBox="0 0 360 200">${[0, 1, 2, 3].map((i) => {
-      const on = !!(m >> i & 1), x = 4 + (i % 2) * 180, y = i < 2 ? 2 : 102, left = i < 2;
-      return spot(i, on, `Bill thinks it possible that Mary ${left ? "left" : "stayed"} (${i % 2 ? "night" : "day"})`, x, y, 172, 94,
-        `<rect x="${x + 2}" y="${y + 2}" width="168" height="90" rx="6" fill="none" stroke="${on ? "var(--draw)" : "var(--faint)"}" stroke-width="${on ? 3 : 1.5}" ${on ? "" : 'stroke-dasharray="5 5"'}/><g opacity="${on ? 1 : 0.25}"><path d="M${x + 14} ${y + 42}l36-24 36 24" fill="none" stroke="var(--draw)" stroke-width="3" stroke-linejoin="round"/><rect x="${x + 20}" y="${y + 42}" width="60" height="38" fill="none" stroke="var(--draw)" stroke-width="3"/>${i % 2 ? `<path d="M${x + 150} ${y + 14}a10 10 0 1 0 8 15 11 11 0 0 1-8-15z" fill="var(--draw)"/>` : `<circle cx="${x + 150}" cy="${y + 22}" r="8" fill="var(--draw-2)" opacity=".6"/>`}${mary(left ? x + 118 : x + 50, y + 50)}</g>`);
-    }).join("")}</svg>`,
-  },
-  "free-choice": {
-    hint: "Each plate is a way you might eat. Click one to allow or forbid it.",
-    marks: [1, 3, 7, 15],
-    svg: (m) => `<svg viewBox="0 0 360 130">${[0, 1, 2, 3].map((i) => {
-      const on = !!(m >> i & 1), cx = 46 + i * 89, cake = i & 1, ice = i & 2, dx = i === 3 ? 15 : 0;
-      return spot(i, on, `Eating ${["nothing", "cake", "ice cream", "cake and ice cream"][i]} is allowed`, cx - 42, 4, 85, 122,
-        `<g opacity="${on ? 1 : 0.35}"><ellipse cx="${cx}" cy="72" rx="38" ry="13" fill="var(--theme)" stroke="var(--draw)" stroke-width="2.5"/>${cake ? `<path d="M${cx - dx - 14} 68V44l28-9v33z" fill="var(--draw-2)"/><path d="M${cx - dx - 14} 56l28-3" stroke="var(--theme)" stroke-width="3"/>` : ""}${ice ? `<path d="M${cx + dx - 11} 46h22l-11 26z" fill="var(--draw-2)"/><circle cx="${cx + dx}" cy="36" r="13" fill="var(--draw)"/>` : ""}</g>${on ? lines(`M${cx - 9} 104l6 7 13-14`, ' class="mark"') : `<path d="M${cx - 7} 98l14 14m0-14l-14 14" stroke="var(--draw-2)" stroke-width="2.5" stroke-linecap="round"/>`}`);
-    }).join("")}</svg>`,
-  },
-};
-const thumb = (x, scenario) => DRAW[x.id].svg(DRAW[x.id].marks[scenario])
-  .replace("<svg ", '<svg aria-hidden="true" ').replace(/ role="button" tabindex="0"[^>]*/g, "");
-
 /* What the reader has set, for each phenomenon. */
-const START = {
-  bathroom: { mask: 9, accepted: [0, 1] }, plurals: { mask: 3, accepted: [0, 1] },
-  "neg-raising": { mask: 15, accepted: [0] }, "free-choice": { mask: 3, accepted: [0, 1] },
-};
-const fresh = (id) => ({ ...START[id], accepted: [...START[id].accepted], mine: {}, adds: {}, off: [] });
-const KEY = "linglib-explorer-1";
+const fresh = (x) => ({ accepted: x.evidence.map((_, i) => i).filter((i) => !DOUBTFUL.includes(x.evidence[i].name)), mine: {}, adds: {}, off: [] });
+/* Judgments that their source reports with reservations start unticked. */
+const DOUBTFUL = ["Squares, negated"];
+const KEY = "linglib-explorer-2";
 let all = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* not kept */ } };
 let x, s;
@@ -149,27 +105,22 @@ const rescues = (t) => {
 };
 const addNames = (add) => add.map((i) => x.additions[i].name).join(" + ");
 
-function drawing() {
-  $("drawing").innerHTML = DRAW[x.id].svg(s.mask);
-  $("hint").textContent = DRAW[x.id].hint;
-  const k = x.pictures[s.mask];
-  $("where").innerHTML = k === null ? "These beliefs are inconsistent, so the theories are not compared here."
-    : `This is the case <b>${esc(x.sentences[0].scenarios[k])}</b>.`;
-  $("said").innerHTML = x.sentences.map((q, i) =>
-    `<li>${x.sentences.length > 1 ? `(${i + 1}) ` : ""}<i>${esc(q.text)}</i>${q.form ? ` <span class="note">${esc(q.form)}</span>` : ""}</li>`).join("");
-}
-
 function evidence() {
-  $("evidence").innerHTML = x.evidence.map((e, i) => `<div class="item check">
+  $("evidence").innerHTML = x.evidence.map((e, i) => {
+    const by = { fits: [], clashes: [], silent: [], only: [] };
+    for (const t of shown()) { const f = variant(t).fit[i]; by[f.onlyIf ? "only" : f].push(t); }
+    const line = (k, label) => by[k].length ? `<span><b>${label}</b> ${esc(listed(names(by[k])))}</span>` : "";
+    return `<div class="item check">
     <input type="checkbox" id="e${i}" data-e="${i}"${s.accepted.includes(i) ? " checked" : ""}>
-    <div><label for="e${i}"><b>${esc(e.name)}</b></label> <span class="note">${work(e.key)}${e.place ? ", " + esc(e.place) : ""}</span>
-    <div><i>${esc(e.sentence)}</i></div><div>${esc(e.report)}</div>
-    <div class="note">${esc(e.bearing)} ${proof(e.proof)}</div></div></div>`).join("");
+    <div><label for="e${i}"><b>${esc(e.name)}.</b> <i>${esc(e.sentence)}</i></label> <span class="note">${work(e.key)}${e.place ? ", " + esc(e.place) : ""}</span>
+    <div>${prose(e.report)}</div>
+    <div class="split">${line("fits", "For")}${line("clashes", "Against")}${line("only", "Depends")}${line("silent", "Not worked out")}</div>
+    <div class="note">${prose(e.bearing)} ${proof(e.proof)}</div></div></div>`;
+  }).join("");
 }
 
 function theories() {
   const open = new Set([...document.querySelectorAll("#theories details[open]")].map((d) => d.dataset.t));
-  const k = x.pictures[s.mask];
   $("theories").innerHTML = x.theories.map((th, t) => {
     const v = variant(t), r = standing(v), off = s.off.includes(t), base = variant(t, []);
     const state = r.clash.length ? "does not fit" : r.only.length ? "fits on a condition"
@@ -185,7 +136,7 @@ function theories() {
         ? `<button class="act" data-drop="${c.e}">set aside “${esc(c.name)}”</button>`
         : `<button class="act" data-unmine="${c.c}">withdraw ${esc(c.name)}</button>`);
       help = `<div>${fixes.length ? "It would fit with " + fixes.map((v) => `<button class="act" data-t="${t}" data-add="${v.add.join()}">${esc(v.add.length ? addNames(v.add) : "no added assumption")}</button>`).join(" or ")
-        : "No one or two of the listed assumptions make it fit."}${drop.length ? `<div>${drop.length > 1 ? "Or do all of these: " : "Or "}${drop.join("")}</div>` : ""}</div>`;
+        : x.variants[t].length > 1 ? "No one or two of the listed assumptions make it fit." : ""}${drop.length ? `<div>${`${fixes.length || x.variants[t].length > 1 ? "Or " : ""}${drop.length > 1 ? "do all of these: " : ""}`}${drop.join("")}</div>` : ""}</div>`;
     }
     const adds = x.additions.map((a, i) => ({ a, i, one: variant(t, [i]) })).filter((q) => q.one).map(({ a, i, one }) => {
       const d = a.derived.find((d) => d.theory === t), on = chosen(t).includes(i);
@@ -196,73 +147,79 @@ function theories() {
     }).join("");
     return `<div class="item theory${r.clash.length ? " out" : ""}">
       <input type="checkbox" id="t${t}" data-show="${t}" aria-label="Compare ${esc(th.name)}"${off ? "" : " checked"}>
-      <div><div class="head"><span><b>${work(th.key, th.name)}</b> <span class="note">${esc(th.says)}</span></span><span class="status">${state}</span></div>
-      ${off ? "" : `${k === null ? "" : `<div>${x.sentences.map((q, i) => `${x.sentences.length > 1 ? `(${i + 1}) ` : "Here: "}${chip(v.out[q.cases[k]])}`).join(" &nbsp; ")}</div>`}
+      <div><div class="head"><b>${work(th.key, th.name)}</b><span class="status">${state}</span></div>
+      <div>${prose(th.source)}</div>
+      <dl>${th.conditions.map(([what, c]) => `<dt>${esc(what)}</dt><dd>${prose(c)}</dd>`).join("")}</dl>
+      <div class="note">${proof(th.proof)}</div>
+      ${off ? "" : `
       <ul class="why">${why.join("")}</ul>${help}
-      <details data-t="${t}"${open.has(String(t)) ? " open" : ""}><summary>${chosen(t).length ? `Added: ${esc(addNames(chosen(t)))}` : "Add an assumption"}</summary><div class="adds">${adds}</div></details>`}</div></div>`;
+      ${adds && `<details data-t="${t}"${open.has(String(t)) ? " open" : ""}><summary>${chosen(t).length ? `Added: ${esc(addNames(chosen(t)))}` : "Add an assumption"}</summary><div class="adds">${adds}</div></details>`}`}</div></div>`;
   }).join("");
 }
 
 function cases() {
-  const ts = shown(), vs = ts.map((t) => variant(t)), bad = vs.map((v) => standing(v).cases);
-  const k = x.pictures[s.mask], only = $("only").checked;
+  const ts = shown(), vs = ts.map((t) => variant(t)), stand = vs.map(standing), all = $("all").checked;
+  let hidden = 0;
   const rows = x.sentences.map((q, i) => {
     const body = q.cases.map((c, j) => {
-      if (only && new Set(vs.map((v) => v.out[c])).size < 2) return "";
-      return `<tr${j === k ? ' class="here"' : ""}><th scope="row" class="case"><button data-scenario="${j}" title="Draw this case">${thumb(x, j)}<span>${esc(q.scenarios[j])}</span></button></th>
-        ${vs.map((v, n) => `<td class="v${bad[n].has(c) ? " bad" : ""}">${chip(v.out[c])}</td>`).join("")}
+      if (!all && new Set(vs.map((v) => v.out[c])).size < 2 && s.mine[c] === undefined) { hidden++; return ""; }
+      return `<tr><th scope="row" class="case">${esc(q.scenarios[j])}</th>
+        ${vs.map((v, n) => `<td class="v${stand[n].cases.has(c) ? " bad" : ""}">${chip(v.out[c])}</td>`).join("")}
         <td><select id="m${c}" data-c="${c}" aria-label="Your judgment, ${esc(caseName(c))}"><option value="">no judgment</option>${DATA.reports.map((r, n) => `<option value="${n}"${s.mine[c] === n ? " selected" : ""}>${esc(r.label)}</option>`).join("")}</select></td></tr>`;
     }).join("");
     return body && `<tr class="group"><th colspan="${ts.length + 2}">${x.sentences.length > 1 ? `(${i + 1}) ` : ""}<i>${esc(q.text)}</i>${q.form ? ` <span class="note">${esc(q.form)}</span>` : ""}</th></tr>${body}`;
   }).join("");
   $("cases").innerHTML = `<thead><tr><th></th>${ts.map((t) => `<th scope="col">${esc(x.theories[t].name)}${chosen(t).length ? `<small>+ ${esc(addNames(chosen(t)))}</small>` : ""}</th>`).join("")}<th scope="col">Your judgment</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="${ts.length + 2}">These theories agree in every case.</td></tr>`}</tbody>`;
+    <tbody>${rows}${hidden ? `<tr><td class="note" colspan="${ts.length + 2}">${rows ? `The theories agree in the other ${hidden} ${hidden === 1 ? "case" : "cases"}.` : "These theories agree in every case."}</td></tr>` : ""}</tbody>`;
 }
 
 const names = (ts) => ts.map((t) => x.theories[t].name + (chosen(t).length ? ` + ${addNames(chosen(t))}` : ""));
 const listed = (a) => a.join("; ");
 /* The cases that split the theories still standing, those that split them best first. */
 function splits() {
-  const left = shown().filter((t) => !standing(variant(t)).clash.length);
+  const fit = shown().filter((t) => !standing(variant(t)).clash.length), left = fit.length ? fit : shown();
   const by = (f) => Object.values(left.reduce((g, t) => { (g[f(t)] ??= []).push(t); return g; }, {}));
-  const judged = new Set([...s.accepted.flatMap((i) => x.evidence[i].cases), ...Object.keys(s.mine).map(Number)]);
+  const judged = new Set([...x.evidence.flatMap((e) => e.cases), ...Object.keys(s.mine).map(Number)]);
   const found = [...Array(nCases()).keys()].map((c) => ({ c, groups: by((t) => variant(t).out[c]), judged: judged.has(c) }))
     .filter((q) => q.groups.length > 1)
     .sort((a, b) => a.judged - b.judged || b.groups.length - a.groups.length
       || Math.max(...a.groups.map((g) => g.length)) - Math.max(...b.groups.map((g) => g.length)));
-  return { left, found, same: by((t) => variant(t).out.join()).filter((g) => g.length > 1) };
+  return { none: !fit.length, left, found, same: by((t) => variant(t).out.join()).filter((g) => g.length > 1) };
 }
 function next() {
-  const { left, found, same } = splits();
-  const head = left.length === 0 ? "<p>No theory is left. Set a judgment aside or add an assumption.</p>"
+  const { none, left, found, same } = splits();
+  const head = none ? "<p>No theory fits every judgment that is ticked. These cases tell all of them apart.</p>"
     : left.length === 1 ? `<p>Only ${esc(names(left)[0])} is left.</p>`
     : found.length ? `<p>Still standing are ${esc(listed(names(left)))}. These cases tell them apart.</p>`
     : `<p>Still standing are ${esc(listed(names(left)))}. No case here tells them apart.</p>`;
-  $("next").innerHTML = head + found.map((q) => `<div class="item"><b>${esc(caseName(q.c))}</b>${q.judged ? ' <span class="note">already judged, but not finely enough to decide</span>' : ""}
+  $("next").innerHTML = head + found.map((q) => `<div class="item"><b>${esc(caseName(q.c))}</b>${` <span class="note">${q.judged ? none ? "judged above" : "judged above, without deciding between these" : "no judgment on it in Linglib"}</span>`}
     <div class="split">${q.groups.map((g) => `<span>${chip(variant(g[0]).out[q.c])} ${esc(listed(names(g)))}</span>`).join("")}</div></div>`).join("")
     + (found.length ? same.map((g) => `<p class="item">No case here tells these apart: ${esc(listed(names(g)))}.</p>`).join("") : "");
 }
 
 function basis() {
-  $("basis").innerHTML = `<p>For each theory without additions, Lean proves that the outcomes in the table are what the models of the studies yield: ${proof(x.derivation)}. The proof does not say that a model is faithful to its paper.</p>
-    <p>That result, and the comparison, assume the following.</p><ul>${x.assumed.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
+  $("issue").innerHTML = prose(x.issue);
+  $("results").innerHTML = x.results.map((q) => `<li>${prose(q.text)} ${proof(q.proof)}</li>`).join("");
+  $("missing").innerHTML = x.missing.map((m) => `<li>${prose(m)}</li>`).join("");
+  $("basis").innerHTML = `<p>For each theory without additions, Lean proves that the outcomes in the table are what the models of the studies yield: ${proof(x.derivation)}. The proof does not say that a model is faithful to its paper, and the truth conditions in words are not checked by Lean.</p>
+    <p>That result, and the comparison, assume the following.</p><ul>${x.assumed.map((a) => `<li>${prose(a)}</li>`).join("")}</ul>
     <details><summary>How your judgment is matched to an outcome</summary><p>This link is an assumption of the page. A theory with another outcome is counted as clashing.</p>
     <ul>${DATA.reports.map((r) => `<li><b>${esc(r.label)}</b> fits ${DATA.outcomes.map((_, o) => o).filter((o) => r.fits[o]).map(chip).join(" ")}</li>`).join("")}</ul></details>`;
 }
 
 function render() {
-  drawing(); evidence(); theories(); cases(); next(); basis(); save();
+  evidence(); theories(); cases(); next(); basis(); save();
 }
 /* A redraw replaces the control in use, so the focus is put back on its successor. */
 function update() {
-  const a = document.activeElement, id = a?.id, bit = a?.dataset?.bit;
+  const a = document.activeElement, id = a?.id;
   render();
-  (id ? $(id) : bit !== undefined ? document.querySelector(`#drawing [data-bit="${bit}"]`) : null)?.focus({ preventScroll: true });
+  if (id) $(id)?.focus({ preventScroll: true });
 }
 function show() {
   const id = location.hash.slice(1);
   x = DATA.exhibits.find((e) => e.id === id) ?? DATA.exhibits[0];
-  s = all[x.id] ??= fresh(x.id);
+  s = all[x.id] ??= fresh(x);
   $("topics").innerHTML = DATA.exhibits.map((e) => `<a href="#${e.id}"${e === x ? ' aria-current="page"' : ""}>${esc(e.title)}</a>`).join("");
   document.querySelectorAll("#theories details[open]").forEach((d) => { d.open = false; });
   $("said-copy").textContent = "";
@@ -285,21 +242,13 @@ function summary() {
 }
 
 const toggle = (list, v) => list.includes(v) ? list.filter((q) => q !== v) : [...list, v];
-$("drawing").addEventListener("click", (ev) => {
-  const g = ev.target.closest("[data-bit]");
-  if (g) { s.mask ^= 1 << +g.dataset.bit; update(); }
-});
-$("drawing").addEventListener("keydown", (ev) => {
-  const g = ev.target.closest("[data-bit]");
-  if (g && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); s.mask ^= 1 << +g.dataset.bit; update(); }
-});
 document.querySelector("main").addEventListener("change", (ev) => {
   const d = ev.target.dataset;
   if (d.e !== undefined) s.accepted = toggle(s.accepted, +d.e).sort();
   else if (d.show !== undefined) s.off = toggle(s.off, +d.show);
   else if (d.a !== undefined) s.adds[d.t] = toggle(chosen(+d.t), +d.a);
   else if (d.c !== undefined) { if (ev.target.value === "") delete s.mine[d.c]; else s.mine[d.c] = +ev.target.value; }
-  else if (ev.target.id !== "only") return;
+  else if (ev.target.id !== "all") return;
   update();
 });
 document.querySelector("main").addEventListener("click", (ev) => {
@@ -308,8 +257,7 @@ document.querySelector("main").addEventListener("click", (ev) => {
   if (d.add !== undefined) s.adds[d.t] = d.add ? d.add.split(",").map(Number) : [];
   else if (d.drop !== undefined) s.accepted = s.accepted.filter((i) => i !== +d.drop);
   else if (d.unmine !== undefined) delete s.mine[d.unmine];
-  else if (d.scenario !== undefined) s.mask = DRAW[x.id].marks[+d.scenario];
-  else if (b.id === "reset") { s = all[x.id] = fresh(x.id); $("only").checked = false; }
+  else if (b.id === "reset") { s = all[x.id] = fresh(x); $("all").checked = false; }
   else if (b.id === "copy") {
     navigator.clipboard.writeText(summary()).then(() => { $("said-copy").textContent = "Copied."; },
       () => { $("said-copy").textContent = "The browser did not allow copying."; });
@@ -320,7 +268,7 @@ document.querySelector("main").addEventListener("click", (ev) => {
 addEventListener("hashchange", show);
 try {
   const kept = JSON.parse(localStorage.getItem(KEY)) ?? {};
-  for (const e of DATA.exhibits) if (kept[e.id]) all[e.id] = { ...fresh(e.id), ...kept[e.id] };
+  for (const e of DATA.exhibits) if (kept[e.id]) all[e.id] = { ...fresh(e), ...kept[e.id] };
 } catch { all = {}; }
 show();
 }

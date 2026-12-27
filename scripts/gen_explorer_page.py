@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the explorer, a page for setting judgments and assumptions against rival theories.
+"""Generate the explorer, a page that sets rival theories against judgments and added assumptions.
 
 `Comparisons/Explorer.lean` computes everything the page shows, so run `lake build Comparisons` first.
 The page fetches nothing: its data is written into it.
@@ -64,14 +64,19 @@ def reference(entries, key):
 
 def declaration(name, base):
     """The address of a declaration at its line. Its first component names a comparison, a study, or the
-    conditionals of the library."""
-    space, last = name.split(".")[0], name.split(".")[-1]
-    paths = (sorted((ROOT / "Linglib" / "Semantics" / "Conditionals").glob("*.lean"))
-             if space == "Conditional" else
-             [ROOT / lib / f"{space}.lean" for lib in ("Comparisons", "Studies")])
-    for path in filter(Path.exists, paths):
-        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if re.match(rf"(?:\S+ )*(?:theorem|def|abbrev|class) (?:\S+\.)?{re.escape(last)}\b", line):
+    conditionals of the library, and one before the last may name a namespace within the file."""
+    space, *middle, last = name.split(".")
+    if space == "Conditional":
+        paths = sorted((ROOT / "Linglib" / "Semantics" / "Conditionals").glob("*.lean"))
+    else:
+        paths = [ROOT / d / f"{space}.lean" for d in ("Comparisons", "Comparisons/Outcomes", "Studies")]
+    start = re.compile(rf"namespace {re.escape(middle[-1])}$" if middle else r"(?!)")
+    stated = re.compile(rf"(?:\S+ )*(?:theorem|def|abbrev|class) (?:\S+\.)?{re.escape(last)}(?![\w.'])")
+    texts = [(path, path.read_text(encoding="utf-8").splitlines()) for path in paths if path.exists()]
+    within = [(path, lines, i) for path, lines in texts for i, line in enumerate(lines) if start.match(line)]
+    for path, lines, begin in within + [(path, lines, 0) for path, lines in texts]:
+        for i, line in enumerate(lines[begin:], begin + 1):
+            if stated.match(line):
                 return f"{base}/{path.relative_to(ROOT)}#L{i}"
     sys.exit(f"FATAL: {name} was not found")
 
@@ -89,7 +94,7 @@ def with_links(data, base):
     for x in data["exhibits"]:
         for item in x["theories"] + x["evidence"]:
             works.setdefault(item["key"], reference(entries, item["key"]))
-        names = [x["derivation"]] + [e["proof"] for e in x["evidence"]]
+        names = [x["derivation"]] + [e["proof"] for e in x["theories"] + x["evidence"] + x["results"]]
         names += [d["proof"] for a in x["additions"] for d in a["derived"]]
         for name in names:
             proofs.setdefault(name, declaration(name, base))

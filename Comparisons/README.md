@@ -33,11 +33,13 @@ Nothing outside this directory imports a file of it. A comparison may have a sec
 
 ## The explorer
 
-`Explorer.lean` puts the comparisons in one form and computes the data of a page on which a reader
-draws a situation, accepts judgments, adds assumptions and sees which theories still fit.
+`Explorer.lean` puts the comparisons in one form and computes the data of a page that sets out
+each theory's truth conditions, its predictions and the reported judgments, and on which a reader accepts
+judgments, adds assumptions and sees which theories still fit.
 `python3 scripts/gen_explorer_page.py` writes the page. A new comparison is shown there once it has an
-`Exhibit`: its cases, its `predict`, the theorem that derives `predict` from the models, and its
-judgments as conditions on outcomes, each with the theorem that it comes from.
+`Exhibit`: its cases, its theories, its `predict`, the theorem that derives `predict` from the models,
+its judgments as conditions on outcomes, each with the theorem that it comes from, what else is proved,
+and what is not covered.
 
 `Counterfactuals.lean` compares assumptions instead of theories: it settles which inferences with
 counterfactuals each choice of assumptions about similarity makes valid.

@@ -5,33 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Counterfactuals and similarity | Linglib</title>
 <meta name="description" content="Adopt assumptions about similarity, and see which inferences with counterfactuals they bring.">
-<meta name="claude:search" content="An interactive explorer of the semantics of counterfactual conditionals. A reader adopts assumptions about similarity between worlds, such as centering, the Limit Assumption or uniqueness, sees which inferences become valid, says which inferences to accept or reject, and drags worlds on a diagram of nested spheres to build counterexamples. Plain page with a sphere diagram, a list of assumptions and a table of inferences; also called a conditional logic explorer.">
+<meta name="claude:search" content="A reference tool on the logic of counterfactual conditionals for formal semanticists. A matrix shows which of twelve inferences, such as conditional excluded middle, modus ponens or strengthening the antecedent, are valid under each choice of centering, weak centering, the Limit Assumption and uniqueness, with Lewis and Stalnaker marked. A reader marks inferences as accepted or rejected and sees which assumptions remain. Gives countermodels, sources and survey notes. Plain page of tables and text; also called a conditional logic explorer.">
 <!--SITE_HEAD-->
 <!--EXPLORER_STYLE-->
 <style>
-.world { cursor: grab; touch-action: none; }
-.world:focus-visible { outline: none; }
-.world:focus-visible .hit { stroke: var(--primary); stroke-width: 2.5; }
-svg .name { font-weight: 600; text-anchor: middle; }
-svg .in { text-anchor: middle; font-size: 14px; font-weight: 600; fill: var(--draw-2); }
-.small td, .small th { padding: 2px 6px; text-align: center; }
-.small th:first-child { text-align: start; }
-.small label { display: grid; place-items: center; min-height: 40px; cursor: pointer; }
-.small input { width: 18px; height: 18px; accent-color: var(--draw); }
-.small select { width: 100%; }
-#infer td, #infer th { vertical-align: top; }
-#infer tbody th { font-weight: 400; min-width: 230px; }
-#infer th b { color: var(--primary); }
-#infer .o { font-size: 15px; }
-#infer td { min-width: 130px; }
-#infer tr.here th { box-shadow: inset 4px 0 0 var(--draw); padding-inline-start: 14px; }
-@media (max-width: 720px) {
-  #infer thead { display: none; }
-  #infer, #infer tbody { display: block; }
-  #infer tr { display: flex; flex-wrap: wrap; align-items: start; }
-  #infer th, #infer td { border: 0; }
-  #infer tr { border-top: 1px solid var(--faint); }
-  #infer tbody th, #infer td:nth-child(2) { flex: 0 0 100%; }
+.matrix { width: auto; min-width: 100%; }
+.matrix th[scope="row"] { font-weight: 400; min-width: 240px; }
+.matrix .c { padding: 2px; min-width: 46px; text-align: center; height: 1px; }
+.matrix .c span, .matrix .c button { display: grid; place-items: center; width: 100%; height: 100%; min-height: 34px; }
+.matrix .yes { background: var(--true); color: var(--primary); }
+.matrix .no { color: var(--secondary); }
+.matrix .on { box-shadow: inset 2px 0 0 var(--draw), inset -2px 0 0 var(--draw); }
+.matrix thead .c.on { background: var(--wash); }
+.matrix thead th { border-top: 0; }
+.matrix .who { font-size: 13px; font-weight: 400; vertical-align: bottom; }
+.matrix tr.first > * { border-top: 2px solid var(--control); }
+.matrix .out { opacity: .4; }
+@media (max-width: 600px) {
+  .matrix th:first-child { position: sticky; left: 0; z-index: 1; min-width: 0; width: 38vw; background: var(--theme); }
 }
 </style>
 </head>
@@ -40,25 +31,15 @@ svg .in { text-anchor: middle; font-size: 14px; font-weight: 600; fill: var(--dr
 <main class="main">
 <div class="wide">
 <h1>Counterfactuals and similarity</h1>
-<p><i>If A, it would be that C</i> is true when C holds at every A-world from some point on, as the A-worlds come closer. Adopt assumptions about closeness, and see which inferences they bring.</p>
-<div class="cols">
-  <div>
-    <h2>A model</h2>
-    <div id="drawing"></div>
-    <p class="note">Drag a world nearer to the centre or further out. The nearer, the more like the actual world @. With a world in focus, the up and down arrows move it.</p>
-    <table class="small" id="worlds"></table>
-    <div id="reading" aria-live="polite"></div>
-  </div>
-  <div>
-    <h2>Assumptions</h2>
-    <div class="bar"><button class="act" data-set="3">Lewis’s</button><button class="act" data-set="15">Stalnaker’s</button><button class="act" data-set="0">None</button></div>
-    <div id="assumptions"></div>
-  </div>
-</div>
-<h2>Inferences</h2>
+<p>Which inferences with <i>would</i>-counterfactuals does each choice of assumptions about similarity validate, and which assumptions do the inferences you accept commit you to?</p>
+<h2>Assumptions and inferences</h2>
 <p id="verdict" aria-live="polite"></p>
-<div class="scroll"><table id="infer"></table></div>
+<div class="scroll"><table class="matrix" id="matrix"></table></div>
 <div class="bar"><button class="act" id="copy">Copy a summary</button><button class="act" id="reset">Start over</button><span class="note" id="said-copy" role="status"></span></div>
+<div class="cols">
+  <div><h2>The inferences</h2><p id="chosen"></p><div id="inferences"></div></div>
+  <div><h2>The semantics</h2><div id="clauses"></div><h2>The assumptions</h2><div id="assumptions"></div></div>
+</div>
 <h2>What is proved and what is assumed</h2>
 <div id="basis"></div>
 </div>
@@ -72,213 +53,140 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const link = (href, text, title = "") => href
   ? `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ""}>${esc(text)}</a>` : esc(text);
+const prose = (s) => esc(s.trim()).replace(/\*([^*]+)\*/g, "<i>$1</i>").replace(/`([^`]+)`/g, "<i>$1</i>").replace(/([≤<]|&#60;)_w/g, "$1<sub>w</sub>");
 const proof = (name) => `<code>${link(DATA.proofs[name], name)}</code>`;
 const work = (key) => link(DATA.works[key].href, DATA.works[key].cite, DATA.works[key].title);
 const listed = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 
 const [WEAK, CENTER, LIMIT, UNIQUE] = [1, 2, 4, 8], N = DATA.assumptions.length;
 const LINE = DATA.inferences.findIndex((p) => p.name === "Conjoining infinitely many consequents");
-const FIRST = DATA.inferences.findIndex((p) => p.name === "Conditional excluded middle");
-const START = () => ({ adopted: 3, view: {}, rank: [0, 1, 1, 2], props: [6, 0, 2], on: FIRST });
-const KEY = "linglib-counterfactuals-1";
+const START = () => ({ adopted: 3, view: {} });
+const KEY = "linglib-counterfactuals-2";
 let s = START();
 
-/* What the adopted assumptions bring with them, as Lean proves. */
+/* What some assumptions bring with them, as Lean proves. */
 const closure = (m) => {
   if (m & CENTER) m |= WEAK;
   if (m & UNIQUE) m |= LIMIT;
   if (m & UNIQUE && m & WEAK) m |= CENTER;
   return m;
 };
-const names = (m) => DATA.assumptions.filter((_, i) => m >> i & 1).map((a) => a.name.replace(/^The /, "the ").replace(/^(Weak|Cent|Uniq)/, (c) => c.toLowerCase()));
-const size = (m) => [...Array(N).keys()].filter((i) => m >> i & 1).length;
 const every = [...Array(1 << N).keys()];
+const size = (m) => [...Array(N).keys()].filter((i) => m >> i & 1).length;
+/* The choices that differ in what they hold, with the weaker ones first. */
+const COLUMNS = every.filter((m) => m === closure(m)).sort((a, b) => (a & 12) - (b & 12) || a - b);
+const HOLDS = { [WEAK | CENTER]: "Lewis", [15]: "Stalnaker" };
+const names = (m) => DATA.assumptions.filter((_, i) => m >> i & 1).map((a) => a.name.replace(/^The /, "the ").replace(/^(Weak|Cent|Uniq)/, (c) => c.toLowerCase()));
+/* The assumptions of a choice without those that the others bring. */
+const brief = (m) => every.filter((k) => closure(k) === m).sort((a, b) => size(a) - size(b))[0];
+const called = (m) => m ? listed(names(brief(m))) : "none of the four";
 const follows = (m, p) => DATA.follows[m][p];
-/* The weakest sets of assumptions that pass a test: none brings with it all that another does. */
 const least = (ok) => {
-  const sets = every.filter(ok), within = (k, m) => (k & m) === k && k !== m;
-  return sets.filter((m) => !sets.some((k) => within(k, m) || within(closure(k), closure(m)))).sort((a, b) => size(a) - size(b));
+  const sets = COLUMNS.filter(ok);
+  return sets.filter((m) => !sets.some((k) => k !== m && (k & m) === k));
 };
-const agrees = (m) => Object.entries(s.view).every(([p, v]) => follows(m, +p) === (v === "yes"));
+const clash = (m) => Object.entries(s.view).filter(([p, v]) => follows(m, +p) !== (v === "yes")).map(([p]) => +p);
 
-/* The drawn model. A proposition is a bit mask of worlds. */
-const FULL = 15;
-const model = () => s.rank.reduce((n, r, v) => n + r * 4 ** v, 0);
-const prop = (t) => {
-  const base = { A: s.props[0], B: s.props[1], C: s.props[2] };
-  const one = (q) => q[0] === "¬" ? FULL & ~base[q[1]] : base[q];
-  const [l, op, r] = t.split(" ");
-  return op === "∧" ? one(l) & one(r) : op === "∨" ? one(l) | one(r) : one(l);
-};
-const nearest = (t) => DATA.closest[model()][prop(t)];
-const would = (a, c) => (nearest(a) & ~c) === 0;
-const holds = ([op, a, c]) => op === "would" ? would(a, prop(c)) : op === "might" ? !would(a, FULL & ~prop(c))
-  : op === "true" ? !!(prop(a) & 1) : op === "possible" ? prop(a) !== 0
-  : would(a, prop(c)) || would(a, FULL & ~prop(c));
 const say = ([op, a, c]) => {
   const q = (t) => t.replaceAll("¬", "not ").replaceAll("∧", "and").replaceAll("∨", "or");
   return op === "would" ? `if ${q(a)}, would ${q(c)}` : op === "might" ? `if ${q(a)}, might ${q(c)}`
     : op === "true" ? q(a) : op === "possible" ? `${q(a)} is possible` : `if ${q(a)}, would ${q(c)}, or if ${q(a)}, would not ${q(c)}`;
 };
 const schema = (p) => p === DATA.inferences[LINE]
-  ? "If A, would B, for each of infinitely many B that jointly entail C ⊢ if A, would C"
-  : `${p.premises.map(say).join("; ")} ⊢ ${say(p.conclusion)}`.replace(/^ /, "");
+  ? "if A, would B, for each of infinitely many B that jointly entail C ⊢ if A, would C"
+  : `${p.premises.map(say).join("; ")} ⊢ ${say(p.conclusion)}`.trim();
+const worlds = (mask) => `{${[0, 1, 2, 3].filter((v) => mask >> v & 1).map((v) => v || "@").join(", ")}}`;
+const order = (rank) => [...new Set(rank)].sort().map((r) => rank.map((k, v) => k === r ? v || "@" : null).filter((v) => v !== null).join(" ~ ")).join(" < ");
 
-const RING = [26, 64, 102, 140], ANGLE = [-90, 200, 340, 70].map((d) => d * Math.PI / 180);
-const at = (v) => [160 + RING[s.rank[v]] * Math.cos(ANGLE[v]), 160 + RING[s.rank[v]] * Math.sin(ANGLE[v])];
-const letters = (v) => ["A", "B", "C"].filter((_, i) => s.props[i] >> v & 1).join(" ");
-function drawing() {
-  if (s.on === LINE) {
-    const x = (l) => 40 + (l - 1) * 270, ls = [2, 1.5, 1.25, 1.125];
-    $("drawing").innerHTML = `<svg viewBox="0 0 330 230" role="img" aria-label="Lengths over an inch, each with one closer to an inch">${ls.map((l, i) =>
-      `<path d="M40 ${40 + i * 42}H${x(l)}" stroke="var(--draw)" stroke-width="5" stroke-linecap="round"/><text x="40" y="${29 + i * 42}">1 + 1/${2 ** i} inches</text>`).join("")}<path d="M40 16v188" stroke="var(--draw-2)" stroke-width="2" stroke-dasharray="5 5"/><text x="40" y="222">1 inch, and no closest length over it</text></svg>`;
-    return;
-  }
-  const near = s.props[0] && nearest("A");
-  $("drawing").innerHTML = `<svg viewBox="0 0 320 320">${[...RING].reverse().map((r) => `<circle cx="160" cy="160" r="${r + 17}" fill="none" stroke="var(--faint)" stroke-width="1.5"/>`).join("")}${s.rank.map((r, v) => {
-    const [x, y] = at(v), a = s.props[0] >> v & 1;
-    return `<g class="world" role="slider" tabindex="0" data-w="${v}" aria-label="World ${v || "@"}, ${letters(v) || "no letters"}, ring" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${r}"><circle class="hit" cx="${x}" cy="${y}" r="24" fill="transparent"/>${near >> v & 1 ? `<circle cx="${x}" cy="${y}" r="17.5" fill="none" stroke="var(--draw-2)" stroke-width="3"/>` : ""}<circle cx="${x}" cy="${y}" r="13" fill="${a ? "var(--true)" : "var(--theme)"}" stroke="var(--draw)" stroke-width="2"/><text class="name" x="${x}" y="${y + 4.5}">${v || "@"}</text><text class="in" x="${x}" y="${y + 32}">${letters(v)}</text></g>`;
-  }).join("")}</svg>`;
+function countermodel(i) {
+  if (i === LINE) return "On Lewis’s line, the closer a length over an inch is to an inch, the closer its world. Then <i>if this line were over an inch long, it would be under 1 + 1/n inches</i> is true for every n, and no length satisfies them all. Centering holds there and the Limit Assumption fails. No model with finitely many worlds shows this.";
+  const e = DATA.counterexamples.find((e) => e.inference === i && e.satisfies.every((ok, k) => ok || !(s.adopted >> k & 1)));
+  const used = JSON.stringify([DATA.inferences[i].premises, DATA.inferences[i].conclusion]);
+  return `Closeness to @: ${esc(order(e.rank))}. ${["A", "B", "C"].map((l, k) => used.includes(l) ? `${l} = ${worlds(e.props[k])}` : "").filter(Boolean).join(", ")}. ${e.closest.map(([t, m]) => `The closest world${worlds(m).includes(",") ? "s" : ""} of ${esc(t)}: ${worlds(m)}`).join(". ")}. It satisfies ${esc(listed(names(e.satisfies.reduce((m, ok, k) => ok ? m | 1 << k : m, 0))))}.`;
 }
-function worlds() {
-  $("worlds").hidden = s.on === LINE;
-  $("worlds").innerHTML = `<thead><tr><th scope="col">World</th><th scope="col">Ring</th>${["A", "B", "C"].map((l) => `<th scope="col">${l}</th>`).join("")}</tr></thead><tbody>${s.rank.map((r, v) =>
-    `<tr><th scope="row">${v || "@ (actual)"}</th><td><select id="r${v}" data-ring="${v}" aria-label="Ring of world ${v || "@"}">${[0, 1, 2, 3].map((k) => `<option value="${k}"${k === r ? " selected" : ""}>${["innermost", "second", "third", "outermost"][k]}</option>`).join("")}</select></td>${[0, 1, 2].map((i) =>
-      `<td><label><input type="checkbox" id="p${v}-${i}" data-v="${v}" data-p="${i}" aria-label="${"ABC"[i]} at world ${v || "@"}"${s.props[i] >> v & 1 ? " checked" : ""}></label></td>`).join("")}</tr>`).join("")}</tbody>`;
+
+function matrix() {
+  const out = new Set(COLUMNS.filter((m) => clash(m).length));
+  const cls = (m) => `c${m === s.adopted ? " on" : ""}${out.has(m) ? " out" : ""}`;
+  $("matrix").innerHTML = `<thead><tr><th></th>${COLUMNS.map((m) => `<th class="who ${cls(m)}"><button data-set="${m}" id="c${m}" aria-pressed="${m === s.adopted}" aria-label="Choose ${esc(called(m))}"><b aria-hidden="true">${m === s.adopted ? "◉" : "○"}</b>${HOLDS[m] ?? ""}</button></th>`).join("")}<th>Your view</th></tr></thead><tbody>
+    ${DATA.assumptions.map((a, i) => `<tr><th scope="row"><b>${esc(a.name)}</b></th>${COLUMNS.map((m) => `<td class="${cls(m)}"><span>${m >> i & 1 ? '<b aria-label="assumed">●</b>' : ""}</span></td>`).join("")}<td></td></tr>`).join("")}
+    ${DATA.inferences.map((p, i) => `<tr${i ? "" : ' class="first"'}><th scope="row"><b>${esc(p.name)}</b><div class="note">${esc(schema(p))}</div></th>${COLUMNS.map((m) => `<td class="${cls(m)}">${follows(m, i) ? '<span class="yes" aria-label="valid">✓</span>' : '<span class="no" aria-label="not valid">–</span>'}</td>`).join("")}
+      <td><select id="v${i}" data-view="${i}" aria-label="Your view of ${esc(p.name)}"><option value="">no view</option><option value="yes"${s.view[i] === "yes" ? " selected" : ""}>I accept it</option><option value="no"${s.view[i] === "no" ? " selected" : ""}>I reject it</option></select></td></tr>`).join("")}</tbody>`;
 }
-const chip = (ok, yes, no) => `<span class="o ${ok ? "true" : "false"}">${ok ? yes : no}</span>`;
-function reading() {
-  const p = DATA.inferences[s.on];
-  if (s.on === LINE) {
-    $("reading").innerHTML = `<p><b>${esc(p.name)}.</b> Of any length over an inch there is a closer one, so <i>if this line were over an inch long, it would be under 1 + 1/n inches</i> is true for every n, and no length satisfies them all. Here centering holds and the Limit Assumption does not. Finitely many worlds cannot show this.</p>
-      <button class="act" id="back">Back to the model of four worlds</button>`;
-    return;
-  }
-  const pre = p.premises.map(holds), end = holds(p.conclusion), ok = DATA.satisfies[model()];
-  const met = ok.reduce((m, o, i) => o ? m | 1 << i : m, 0), missing = names(closure(s.adopted) & ~met);
-  $("reading").innerHTML = `<p style="margin-top:14px"><b>${esc(p.name)}</b> in this model:</p>
-    <ul class="why">${p.premises.map((q, i) => `<li>${chip(pre[i], "true", "false")} ${esc(say(q))}</li>`).join("")}<li>${chip(end, "true", "false")} ${pre.length ? "so, " : ""}${esc(say(p.conclusion))}</li></ul>
-    <p>${pre.every(Boolean) && !end ? (missing.length ? `A counterexample, but not one to your assumptions: ${esc(listed(missing))} ${missing.length > 1 ? "fail" : "fails"} here.` : "<b>A counterexample under the assumptions you adopted.</b>")
-      : pre.every(Boolean) ? "Not a counterexample: the conclusion is true." : "Not a counterexample: a premise is false."}</p>
-    <p class="note">Closeness to @ here satisfies ${esc(listed(names(met)))}. The closest A-worlds are ringed.</p>`;
-}
-function assumptions() {
-  const open = new Set([...document.querySelectorAll("#assumptions details[open]")].map((d) => d.dataset.i));
-  const all = closure(s.adopted);
-  $("assumptions").innerHTML = DATA.assumptions.map((a, i) => {
-    const on = s.adopted >> i & 1, got = !on && all >> i & 1, st = a.standing;
-    const adds = DATA.inferences.filter((_, p) => follows(closure(s.adopted | 1 << i), p) && !follows(closure(s.adopted & ~(1 << i)), p));
-    return `<div class="item check"><input type="checkbox" id="a${i}" data-a="${i}"${on || got ? " checked" : ""}${got ? " disabled" : ""}>
-      <div><div class="head"><label for="a${i}"><b>${esc(a.name)}</b></label><span class="note">${got ? "follows from the others" : `${esc(st.label)}${st.rfc ? "" : ", as proposed"}`}</span></div>
-      <div>${esc(a.says)}</div>
-      ${got ? "" : `<div>${adds.length ? `${on ? "Brings" : "Would bring"} ${esc(listed(adds.map((p) => p.name.toLowerCase())))}.` : `${on ? "Brings" : "Would bring"} nothing that the others don’t.`}</div>`}
-      ${st.accept || st.reject ? `<div class="note">${st.accept ? `Accepted by ${listed(st.accept.map(work))}.` : ""} ${st.reject ? `Rejected by ${listed(st.reject.map(work))}.` : ""}</div>` : ""}
-      <details data-i="${i}"${open.has(String(i)) ? " open" : ""}><summary>The case and the evidence</summary>${st.case ? `<p>${esc(st.case.trim()).replace(/\*([^*]+)\*/g, "<i>$1</i>")}</p>` : ""}
-      ${(st.survey ?? []).map((q) => `<p class="note">${work(q.key)}, ${esc(q.at)}. ${esc(q.says)}</p>`).join("")}${st.notes ? `<p class="note">${esc(st.notes.trim())}</p>` : ""}<p class="note">${proof(a.decl)}</p></details></div></div>`;
-  }).join("");
+function verdict() {
+  const views = Object.keys(s.view).length, fit = COLUMNS.filter((m) => !clash(m).length);
+  const conflict = () => {
+    const ps = Object.keys(s.view).map(Number), v = (p) => s.view[p] === "yes" ? "accepting" : "rejecting";
+    const say = (group) => listed(group.map((p) => `${v(p)} ${DATA.inferences[p].name.toLowerCase()}`));
+    const bad = (group) => !COLUMNS.some((m) => group.every((p) => follows(m, p) === (s.view[p] === "yes")));
+    /* The smallest groups of views that no choice agrees with. */
+    const small = [];
+    for (let k = 1; k <= ps.length && !small.length; k++) {
+      const pick = (from, group) => group.length === k ? bad(group) && small.push(group)
+        : ps.slice(from).forEach((p, i) => pick(from + i + 1, [...group, p]));
+      pick(0, []);
+    }
+    return small.length ? ` What stands in the way: ${esc(small.map(say).join("; "))}.` : "";
+  };
+  $("verdict").innerHTML = !views ? "Mark the inferences you accept or reject, and the choices that clash with your view fade. The circles pick the choice that the details below are for."
+    : !fit.length ? `No choice of these assumptions agrees with your view.${conflict()}`
+    : `${fit.length === 1 ? "One choice agrees" : `${fit.length} choices agree`} with your view. The weakest: ${esc(least((m) => !clash(m).length).map(called).join("; or "))}.`;
 }
 function inferences() {
-  const m = closure(s.adopted);
-  $("infer").innerHTML = `<thead><tr><th scope="col">Inference</th><th scope="col">Under your assumptions</th><th scope="col">Your view</th><th></th></tr></thead><tbody>${DATA.inferences.map((p, i) => {
-    const ok = follows(m, i), v = s.view[i], needs = least((k) => follows(k, i)), clash = v && ok !== (v === "yes");
-    let fix = "";
-    if (clash && v === "yes") {
-      const sets = least((k) => (k & s.adopted) === s.adopted && follows(k, i));
-      fix = sets.length ? `You accept it: ${sets.map((k) => `<button class="act" data-set="${k}">adopt ${esc(listed(names(k & ~s.adopted)))}</button>`).join(" or ")}` : "You accept it, but none of these assumptions gives it.";
-    } else if (clash) {
-      const sets = every.filter((k) => (k & s.adopted) === k && !follows(k, i));
-      const most = sets.filter((k) => !sets.some((j) => j !== k && (j & k) === k));
-      fix = most.length ? `You reject it: ${most.map((k) => `<button class="act" data-set="${k}">give up ${esc(listed(names(s.adopted & ~k)))}</button>`).join(" or ")}` : "You reject it, but it needs none of these assumptions: the truth condition itself gives it.";
-    }
-    const show = i === LINE ? !ok : DATA.counterexamples.some((e) => e.inference === i && legal(e, m));
-    return `<tr${i === s.on ? ' class="here"' : ""}><th scope="row"><b>${esc(p.name)}</b><div>${esc(schema(p))}</div>${p.example ? `<div class="note">${esc(p.example)}${p.key ? ` ${work(p.key)}` : ""}</div>` : ""}</th>
-      <td>${chip(ok, "valid", "not valid")}<div class="note">${needs.length === 0 ? "no choice of these gives it" : needs[0] === 0 ? "needs none of these" : `needs ${esc(needs.map((k) => listed(names(k))).join(", or "))}`}</div>${fix ? `<div>${fix}</div>` : ""}</td>
-      <td><select id="v${i}" data-view="${i}" aria-label="Your view of ${esc(p.name)}"><option value="">no view</option><option value="yes"${v === "yes" ? " selected" : ""}>I accept it</option><option value="no"${v === "no" ? " selected" : ""}>I reject it</option></select></td>
-      <td>${show ? `<button class="act" data-show="${i}">Show a counterexample</button>` : `<button class="act" data-look="${i}">Try it in the model</button>`}</td></tr>`;
-  }).join("")}</tbody>`;
+  $("chosen").innerHTML = `Given ${esc(called(s.adopted))}${HOLDS[s.adopted] ? `, as ${HOLDS[s.adopted]} has it` : ""}.`;
+  $("inferences").innerHTML = DATA.inferences.map((p, i) => {
+    const ok = follows(s.adopted, i), needs = least((m) => follows(m, i));
+    return `<div class="item"><div class="head"><b>${esc(p.name)}</b><span class="o ${ok ? "true" : "false"}">${ok ? "valid" : "not valid"}</span></div>
+      ${p.example ? `<div>${esc(p.example)}${p.key ? ` <span class="note">${work(p.key)}</span>` : ""}</div>` : ""}
+      <div class="note">${!needs.length ? "Valid on no choice of the four." : needs[0] === 0 ? "Valid without any of the four." : `Needs ${esc(needs.map((m) => listed(names(brief(m)))).join(", or "))}.`}</div>
+      ${ok ? "" : `<div><b>Countermodel.</b> ${countermodel(i)}</div>`}</div>`;
+  }).join("");
 }
-const legal = (e, m) => {
-  const ok = DATA.satisfies[e.rank.reduce((n, r, v) => n + r * 4 ** v, 0)];
-  return DATA.assumptions.every((_, i) => !(m >> i & 1) || ok[i]);
-};
-function verdict() {
-  const views = Object.keys(s.view).length, fit = every.filter((m) => m === closure(m) && agrees(m));
-  $("verdict").innerHTML = !views ? "Say which inferences you accept or reject, to see which assumptions that leaves you."
-    : !fit.length ? "No choice of these assumptions agrees with everything you accept and reject."
-    : fit.includes(closure(s.adopted)) ? "Your assumptions agree with your view of the inferences."
-    : `These choices agree with your view of the inferences: ${least(agrees).map((m) => `<button class="act" data-set="${m}">${esc(m ? listed(names(m)) : "none of them")}</button>`).join(" or ")}`;
+const cited = (st) => `${st.accept ? `Accepted by ${listed(st.accept.map(work))}. ` : ""}${st.reject ? `Rejected by ${listed(st.reject.map(work))}.` : ""}`;
+const standing = (st) => `${st.case ? `<p>${prose(st.case)}</p>` : ""}${st.notes ? `<p class="note">${prose(st.notes)}</p>` : ""}${(st.survey ?? []).map((q) => `<p class="note">${work(q.key)}, ${esc(q.at)}. ${prose(q.says)}</p>`).join("")}`;
+function fixed() {
+  const item = (a, name, adds) => `<div class="item"><div class="head"><b>${esc(name)}</b><span class="note">${esc(a.standing.label)}${a.standing.rfc ? "" : ", as proposed"}</span></div>
+    <div>${prose(a.says)}</div>${a.condition ? `<div>${prose(a.condition)}</div>` : ""}${adds}<div class="note">${cited(a.standing)}</div>${standing(a.standing)}<p class="note">${proof(a.decl)}</p></div>`;
+  const [would, might] = DATA.clauses;
+  $("clauses").innerHTML = item(would, "If A, would C", `<div>${prose("At w: there is no A-world, or there is an A-world u such that every A-world v with v ≤_w u is a C-world.")}</div>`) + item(might, "If A, might C", "");
+  $("assumptions").innerHTML = DATA.assumptions.map((a, i) => {
+    const alone = DATA.inferences.filter((_, p) => follows(1 << i, p) && !follows(0, p)).map((p) => p.name.toLowerCase());
+    return item(a, a.name, `<div>By itself it gives ${esc(listed(alone))}.</div>`);
+  }).join("");
+  $("basis").innerHTML = `<p>Lean proves the table both ways: ${proof(DATA.proof)}. A valid inference holds in every model that satisfies the assumptions, finite or not, and one that is not valid fails in some model that does. That weak centering and uniqueness give centering is ${proof(DATA.centeringProof)}, and that a countermodel can be read off its closest worlds is ${proof(DATA.closestProof)}.</p>
+    <p>The table assumes the following.</p><ul><li>Closeness ranks any two worlds, possibly as equally close. If it did not, rational strengthening could fail: ${proof(DATA.totalityProof)}.</li><li>Every world is accessible from every other.</li><li><i>Might</i> is the dual of <i>would</i>, which Stalnaker rejects.</li><li>A, B and C are propositions. Nested conditionals, on which modus ponens is disputed, are not singled out.</li></ul>
+    <p>The labels are proposals that nobody has accepted yet. They rest on surveys, and the works listed as accepting or rejecting something were not opened to check it.</p>`;
 }
-function basis() {
-  $("basis").innerHTML = `<p>Lean proves the table of inferences both ways: ${proof(DATA.proof)}. An inference marked valid holds in every model that satisfies the assumptions, finite or not, and one marked not valid fails in some model that does. In a drawn model, that <i>if A, would C</i> holds exactly if the closest A-worlds are C-worlds is ${proof(DATA.closestProof)}, and that weak centering and uniqueness give centering is ${proof(DATA.centeringProof)}.</p>
-    <p>That result assumes the following.</p><ul><li>Closeness ranks any two worlds, possibly as equally close. If it did not, rational strengthening could fail: ${proof(DATA.totalityProof)}.</li><li>Every world is accessible from every other.</li><li><i>Might</i> is the dual of <i>would</i>, which Stalnaker rejects.</li></ul>
-    <p>The labels of the assumptions are proposals that nobody has accepted yet. They rest on surveys, and the works listed as accepting or rejecting an assumption were not opened to check it.</p>`;
-}
-function render() {
-  drawing(); worlds(); reading(); assumptions(); inferences(); verdict(); basis();
+function update() {
+  const id = document.activeElement?.id;
+  matrix(); verdict(); inferences();
+  if (id) $(id)?.focus({ preventScroll: true });
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* not kept */ }
 }
-/* A redraw replaces the control in use, so the focus is put back on its successor. */
-function update() {
-  const a = document.activeElement, id = a?.id, w = a?.dataset?.w;
-  render();
-  (id ? $(id) : w !== undefined ? document.querySelector(`#drawing [data-w="${w}"]`) : null)?.focus({ preventScroll: true });
-}
-const summary = () => ["Counterfactuals and similarity", "", `Assumptions: ${listed(names(closure(s.adopted))) || "none"}`, "",
-  ...DATA.inferences.map((p, i) => `- ${p.name}: ${follows(closure(s.adopted), i) ? "valid" : "not valid"}${s.view[i] ? `; I ${s.view[i] === "yes" ? "accept" : "reject"} it` : ""}`)].join("\n");
+const summary = () => ["Counterfactuals and similarity", "", `Assumptions: ${called(s.adopted)}`, "",
+  ...DATA.inferences.map((p, i) => `- ${p.name} (${schema(p)}): ${follows(s.adopted, i) ? "valid" : "not valid"}${s.view[i] ? `; I ${s.view[i] === "yes" ? "accept" : "reject"} it` : ""}`), "", $("verdict").textContent].join("\n");
 
 const main = document.querySelector("main");
 main.addEventListener("change", (ev) => {
-  const d = ev.target.dataset;
-  if (d.a !== undefined) {
-    s.adopted ^= 1 << +d.a;
-  } else if (d.ring !== undefined) s.rank[d.ring] = +ev.target.value;
-  else if (d.p !== undefined) s.props[d.p] ^= 1 << +d.v;
-  else if (d.view !== undefined) { if (ev.target.value) s.view[d.view] = ev.target.value; else delete s.view[d.view]; }
-  else return;
+  const p = ev.target.dataset.view;
+  if (p === undefined) return;
+  if (ev.target.value) s.view[p] = ev.target.value; else delete s.view[p];
   update();
 });
 main.addEventListener("click", (ev) => {
-  const b = ev.target.closest("button"), d = b?.dataset;
-  if (!b) return;
-  if (d.set !== undefined) s.adopted = +d.set;
-  else if (d.show !== undefined || d.look !== undefined) {
-    s.on = +(d.show ?? d.look);
-    const e = d.show !== undefined && DATA.counterexamples.find((e) => e.inference === s.on && legal(e, closure(s.adopted)));
-    if (e) { s.rank = [...e.rank]; s.props = [...e.props]; }
-    update();
-    $("drawing").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    return;
-  } else if (b.id === "back") s.on = FIRST;
-  else if (b.id === "reset") s = START();
-  else if (b.id === "copy") {
+  const b = ev.target.closest("button");
+  if (b?.dataset.set !== undefined) s.adopted = +b.dataset.set;
+  else if (b?.id === "reset") s = START();
+  else if (b?.id === "copy") {
     navigator.clipboard.writeText(summary()).then(() => { $("said-copy").textContent = "Copied."; },
       () => { $("said-copy").textContent = "The browser did not allow copying."; });
     return;
   } else return;
   update();
 });
-$("drawing").addEventListener("keydown", (ev) => {
-  const g = ev.target.closest("[data-w]"), step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key];
-  if (!g || !step) return;
-  ev.preventDefault();
-  s.rank[g.dataset.w] = Math.min(3, Math.max(0, s.rank[g.dataset.w] + step));
-  update();
-});
-let held = null;
-$("drawing").addEventListener("pointerdown", (ev) => {
-  const g = ev.target.closest("[data-w]");
-  if (g) { held = +g.dataset.w; ev.preventDefault(); }
-});
-addEventListener("pointermove", (ev) => {
-  if (held === null) return;
-  const box = document.querySelector("#drawing svg").getScreenCTM();
-  const r = Math.hypot((ev.clientX - box.e) / box.a - 160, (ev.clientY - box.f) / box.d - 160);
-  const k = RING.reduce((b, q, i) => Math.abs(q - r) < Math.abs(RING[b] - r) ? i : b, 0);
-  if (k !== s.rank[held]) { s.rank[held] = k; render(); }
-});
-for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => { held = null; });
 try { s = { ...s, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { s = START(); }
-render();
+fixed();
+update();
 }
 </script>
 </body>

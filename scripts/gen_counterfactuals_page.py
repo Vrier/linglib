@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_explorer_page as explorer  # noqa: E402
 
 STANDING = explorer.ROOT / "standing" / "conditionals.toml"
+CLAUSES = ("Conditional.variablyStrictImp", "Conditional.might")
 FIELDS = ("label", "accept", "reject", "case", "notes", "survey", "rfc")
 
 
@@ -31,7 +32,8 @@ def data(base):
     entries = explorer.references()
     keys = {i["key"] for i in out["inferences"] if i["key"]}
     names = {out[k] for k in ("proof", "closestProof", "centeringProof", "totalityProof")}
-    for a in out["assumptions"]:
+    out["clauses"] = [{"decl": d} for d in CLAUSES]
+    for a in out["assumptions"] + out["clauses"]:
         item = items[a["decl"]]
         a["says"] = " ".join(item["says"].split())
         a["standing"] = {k: item[k] for k in FIELDS if k in item}

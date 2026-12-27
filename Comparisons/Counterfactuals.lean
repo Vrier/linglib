@@ -35,8 +35,8 @@ not total, rational strengthening can fail
 An inference is valid on a model if it preserves truth at every world for every choice of
 propositions.
 
-The last section computes the closest worlds in the models that the page of
-`scripts/gen_counterfactuals_page.py` draws. They are finite, so the Limit Assumption holds in all of
+The last section gives a countermodel on four worlds for each inference that can fail, as the page of
+`scripts/gen_counterfactuals_page.py` shows them. They are finite, so the Limit Assumption holds in all of
 them.
 
 ## References
@@ -355,11 +355,11 @@ theorem follows_iff (S : Finset Assumption) (P : Inference) :
   | contraposition =>
     exact never.1 (strengthening_of_contraposition (h _ _ inferInstance never.2))
 
-/-! ### Drawings
+/-! ### Countermodels
 
-A drawing has four worlds, of which `0` is the actual one, a rank for each, and three propositions. -/
+A model here has four worlds, of which `0` is the actual one, a rank for each, and three propositions. -/
 
-section Drawing
+section Countermodel
 
 /-- The worlds of a proposition that are closest. -/
 def closest (r : Fin 4 → ℕ) (a : Finset (Fin 4)) : Finset (Fin 4) :=
@@ -415,7 +415,7 @@ instance (r : Fin 4 → ℕ) (a b c : Finset (Fin 4)) (P : Inference) :
     Decidable (P.FailsAt r a b c) := by
   cases P <;> unfold Inference.FailsAt <;> infer_instance
 
-/-- A drawing in which an inference fails. -/
+/-- A model on four worlds in which an inference fails. -/
 structure Counterexample where
   /-- The inference. -/
   inference : Inference
@@ -424,7 +424,7 @@ structure Counterexample where
   /-- The three propositions. -/
   props : Finset (Fin 4) × Finset (Fin 4) × Finset (Fin 4)
 
-/-- The counterexamples that the page draws. -/
+/-- The countermodels that the page shows. -/
 def counterexamples : List Counterexample :=
   [⟨.modusPonens, ![1, 0, 2, 3], {0, 1}, ∅, {1}⟩,
     ⟨.conjunctiveSufficiency, ![0, 0, 1, 2], {0, 1}, ∅, {0}⟩,
@@ -439,7 +439,7 @@ theorem counterexamples_fail :
     ∀ e ∈ counterexamples, e.inference.FailsAt e.rank e.props.1 e.props.2.1 e.props.2.2 := by
   decide
 
-/-- Whenever the table denies an inference, one of the drawings is a counterexample that satisfies the
+/-- Whenever the table denies an inference, one of the models is a counterexample that satisfies the
 assumptions, except for the inference from infinitely many premises. -/
 theorem exists_counterexample (S : Finset Assumption) (P : Inference) (hP : P ≠ .infinitary)
     (h : ¬ Follows S P) :
@@ -447,6 +447,6 @@ theorem exists_counterexample (S : Finset Assumption) (P : Inference) (hP : P �
   revert S
   cases P <;> first | exact absurd rfl hP | decide
 
-end Drawing
+end Countermodel
 
 end Counterfactuals
