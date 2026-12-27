@@ -26,6 +26,7 @@ A theory is compared by a linking map from its own objects to `Outcome`, built w
 * `Outcome.ofProps`: the outcome at which three propositions, that a sentence is defined, verified
   and falsified, are answered as they are.
 * `Outcome.ofProp`: the outcome of a sentence that is classically true or false.
+* `Outcome.ofPresup`: the outcome of a trivalent value whose third value is presupposition failure.
 -/
 
 @[expose] public section
@@ -85,5 +86,11 @@ theorem ofProp_eq_true {p : Prop} (h : p) : ofProp p = true :=
 
 theorem ofProp_eq_false {p : Prop} (h : ¬ p) : ofProp p = false :=
   ofProps_eq_false trivial h h
+
+/-- The outcome of a trivalent value whose third value is presupposition failure. -/
+def ofPresup : Trivalent → Outcome
+  | .true => true
+  | .false => false
+  | .undefined => failure FOUR.U
 
 end Outcome
