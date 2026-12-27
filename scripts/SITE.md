@@ -33,15 +33,11 @@ wide, in light and dark mode, before opening a PR.
 
 ## The explorer
 
-`gen_explorer_page.py` writes `/explorer/` from what `Comparisons/Explorer.lean` computes. The page
-departs from the rules above in being a tool: its text also says what each judgment and assumption
-rests on, next to its control. Its colors are the outcomes of a sentence, each with its word beside
-it. The page is not in `MENU` or in the docs workflow yet. `--standalone` leaves out the site's menu,
-for a copy read elsewhere.
-
-`gen_counterfactuals_page.py` writes `/counterfactuals/` in the same way, from
-`Comparisons/CounterfactualsExplorer.lean` and the labels in `standing/conditionals.toml`. The two
-pages share `explorer_page/explorer.css`.
+`gen_explorer_page.py` writes `/explorer/`, with a view for each comparison of `Comparisons/`. Its tables
+are computed by `Comparisons/Explorer.lean` and `Comparisons/CounterfactualsExplorer.lean`, and its code is
+copied from the Lean files. A view is tables and code, with no controls beyond its links. Its colors are
+the outcomes of a sentence, each with its letter in the cell. The page is not in `MENU` or in the docs
+workflow yet. `--standalone` leaves out the site's menu, for a copy read elsewhere.
 
 ## The text pages
 

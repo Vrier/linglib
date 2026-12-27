@@ -7,7 +7,7 @@ public import Lean.Data.Json
 /-!
 # The data of the page on counterfactuals
 
-Everything that the page of `scripts/gen_counterfactuals_page.py` shows about similarity is computed
+Every table that the page of `scripts/gen_explorer_page.py` shows about similarity is computed
 here from `Comparisons/Counterfactuals.lean`: the table `Follows` for every choice of assumptions, and
 the countermodels with the assumptions they satisfy. Who holds which assumption is read by the script
 from `standing/conditionals.toml`.

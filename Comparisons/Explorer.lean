@@ -12,8 +12,8 @@ public import Lean.Data.Json
 /-!
 # The data of the explorer
 
-The page that `scripts/gen_explorer_page.py` writes sets out what the theories of a comparison say, and
-lets a reader set judgments and added assumptions against them. This file computes everything the page shows. The page looks
+`scripts/gen_explorer_page.py` writes a view for each comparison, with its definitions, predictions,
+judgments and theorems. This file computes the tables and names the declarations. The script looks
 values up and compares them, and holds no theory of its own.
 
 An `Exhibit` is a comparison put in one form. A *case* is a sentence in a scenario, each theory has an
@@ -23,11 +23,9 @@ from the models of the studies.
 
 ## Main definitions
 
-* `Report`: what a reader may judge of a sentence in a scenario, and `Report.Fits`, the outcomes that
-  each report fits. This link is an assumption of the explorer.
 * `Analysis`, `Evidence`, `Exhibit`: a theory with its truth conditions, a published result, and a
   comparison with its assumptions and results.
-* `Exhibit.toJson`: the outcomes and the fit of every theory with at most two added assumptions.
+* `Exhibit.toJson`: the outcomes and the fit of every theory, alone and with each added assumption.
 * `bathroom`, `plural`, `definite`, `projection`, `negRaising`, `freeChoice`, `knowingWho`: the seven
   comparisons.
 
@@ -47,68 +45,12 @@ namespace Explorer
 
 open Lean (Json toJson Name)
 
-/-! ### Judgments -/
-
-/-- A judgment that a reader may give of a sentence in a scenario. -/
-inductive Report where
-  /-- The sentence is true. -/
-  | true
-  /-- The sentence is false. -/
-  | false
-  /-- The sentence is neither true nor false. -/
-  | neither
-  /-- The sentence can be called true and can be called false. -/
-  | both
-  /-- The sentence takes for granted something that is not so. -/
-  | odd
-  /-- The sentence is not simply true. -/
-  | notTrue
-  /-- The sentence is not simply false. -/
-  | notFalse
-  deriving DecidableEq, Repr
-
-namespace Report
-
-/-- The judgment in words. -/
-def label : Report → String
-  | true => "true"
-  | false => "false"
-  | neither => "neither true nor false"
-  | both => "true in a way, false in a way"
-  | odd => "a presupposition fails"
-  | notTrue => "not simply true"
-  | notFalse => "not simply false"
-
-/-- The outcomes that a judgment fits. A truth-value gap and a presupposition failure without a value
-both fit *neither true nor false*. -/
-def Fits : Report → Outcome → Prop
-  | true, o => o = .true
-  | false, o => o = .false
-  | neither, o => o.value = Bilattice.FOUR.U
-  | both, o => o.value = Bilattice.FOUR.I
-  | odd, o => o.defined = Bool.false
-  | notTrue, o => o ≠ .true
-  | notFalse, o => o ≠ .false
-
-instance (r : Report) (o : Outcome) : Decidable (r.Fits o) := by
-  cases r <;> unfold Fits <;> infer_instance
-
-/-- The judgments offered, in order. -/
-def all : List Report := [true, false, neither, both, odd, notTrue, notFalse]
-
-end Report
+/-! ### Exhibits -/
 
 /-- The outcomes, in the order that the page refers to them by. -/
 def outcomes : List Outcome :=
   [.true, .false, .both, .gap, .failure Bilattice.FOUR.T, .failure Bilattice.FOUR.F,
     .failure Bilattice.FOUR.I, .failure Bilattice.FOUR.U]
-
-theorem mem_outcomes : ∀ v d, (⟨v, d⟩ : Outcome) ∈ outcomes := by
-  rintro ⟨v, f⟩ d
-  revert v f d
-  decide
-
-/-! ### Exhibits -/
 
 /-- How a theory stands to a piece of evidence. -/
 inductive Fit where
@@ -153,6 +95,8 @@ structure Analysis (T : Type) where
   source : String
   /-- When sentences are defined, true and false on it, each with what is described. -/
   conditions : List (String × String)
+  /-- The definitions that state it, from the study's own to the outcome of each sentence. -/
+  definitions : List Name
   /-- The theorem that the conditions paraphrase. -/
   proof : Name
 
@@ -170,6 +114,8 @@ structure Exhibit (T C : Type) where
   theories : List (Analysis T)
   /-- The sentences, each with a gloss of its logical form and its cases, named by scenario. -/
   sentences : List (String × String × List (C × String))
+  /-- The definition of when each scenario holds, and the theorem that exactly one does. -/
+  scenarios : Name × Name
   /-- The outcome of a theory in a case. -/
   predict : T → C → Outcome
   /-- The theorem that derives `predict` from the models. -/
@@ -208,10 +154,9 @@ def fitWhere (predict : T → C → Outcome) (req : List (C × (Outcome → Bool
 /-- The cases. -/
 def cases : List C := X.sentences.flatMap fun (_, _, cs) ↦ cs.map Prod.fst
 
-/-- The combinations of at most two additions to a theory, by position. -/
+/-- A theory without additions, and with each that applies to it, by position. -/
 def variants [DecidableEq T] (t : T) : List (List ℕ) :=
-  let is := (X.additions.zipIdx.filter fun (a, _) ↦ t ∈ a.appliesTo).map Prod.snd
-  [[]] ++ is.map ([·]) ++ is.flatMap fun i ↦ (is.filter (· ≠ i)).map ([i, ·])
+  [] :: (X.additions.zipIdx.filter fun (a, _) ↦ t ∈ a.appliesTo).map ([·.2])
 
 /-- The exhibit for the page. -/
 def toJson [DecidableEq T] [DecidableEq C] : Json :=
@@ -228,10 +173,12 @@ def toJson [DecidableEq T] [DecidableEq C] : Json :=
     ("results", .arr (X.results.map fun (text, n) ↦
       Json.mkObj [("text", .str text), ("proof", .str n.toString)]).toArray),
     ("derivation", .str X.derivation.toString),
+    ("scenarios", Lean.toJson [X.scenarios.1.toString, X.scenarios.2.toString]),
     ("assumed", Lean.toJson X.assumed),
     ("theories", .arr (X.theories.map fun a ↦
       Json.mkObj [("name", .str a.name), ("key", .str a.key), ("source", .str a.source),
         ("conditions", Lean.toJson (a.conditions.map fun (what, c) ↦ [what, c])),
+        ("definitions", Lean.toJson (a.definitions.map toString)),
         ("proof", .str a.proof.toString)]).toArray),
     ("sentences", .arr (X.sentences.map fun (s, form, cs) ↦
       Json.mkObj [("text", .str s), ("form", .str form),
@@ -248,7 +195,7 @@ def toJson [DecidableEq T] [DecidableEq C] : Json :=
         ("key", .str e.source.1), ("place", .str e.source.2), ("report", .str e.report),
         ("bearing", .str e.bearing), ("cases", Lean.toJson (e.cases.map caseIdx)),
         ("proof", .str e.proof.toString)]).toArray),
-    ("variants", .arr (X.theories.map fun ⟨t, _, _, _, _, _⟩ ↦
+    ("variants", .arr (X.theories.map fun ⟨t, _, _, _, _, _, _⟩ ↦
       Json.arr ((X.variants t).map fun is ↦
         let as := is.filterMap (X.additions[·]?)
         Json.mkObj [("add", Lean.toJson is),
@@ -314,6 +261,8 @@ def bathroom : Exhibit Theory Scenario where
        conditions :=
          [("true iff", "there is no bathroom, or some bathroom is upstairs"),
           ("false iff", "otherwise")]
+       definitions := [``Hofmann2025.thereIsntOr,
+         ``Hofmann2025.bathroomOutcome]
        proof := ``outcome_eq },
       { theory := elliott
         name := "Elliott, plain"
@@ -322,6 +271,8 @@ def bathroom : Exhibit Theory Scenario where
         conditions :=
           [("true iff", "there is no bathroom, or some bathroom is upstairs"),
            ("false iff", "some bathroom isn't upstairs, so it can be true and false at once")]
+        definitions := [``Elliott2023.donkey,
+          ``Elliott2023.bathroomOutcome]
         proof := ``outcome_eq },
       { theory := elliottExh
         name := "Elliott, exhaustive"
@@ -330,6 +281,8 @@ def bathroom : Exhibit Theory Scenario where
         conditions :=
           [("true iff", "every bathroom is upstairs, or there is none"),
            ("false iff", "there is a bathroom, and none is upstairs")]
+        definitions := [``Elliott2023.exhAssert,
+          ``Elliott2023.bathroomOutcomeExh]
         proof := ``outcome_eq },
       { theory := abneyKeshet
         name := "Abney & Keshet"
@@ -339,6 +292,8 @@ def bathroom : Exhibit Theory Scenario where
           [("defined iff", "there is at most one bathroom"),
            ("true iff", "every bathroom is upstairs, or there is none"),
            ("false iff", "otherwise")]
+        definitions := [``AbneyKeshet2025.bathroom143,
+          ``AbneyKeshet2025.bathroomOutcome]
         proof := ``outcome_eq },
       { theory := chatain
         name := "Chatain"
@@ -347,9 +302,13 @@ def bathroom : Exhibit Theory Scenario where
         conditions :=
           [("true iff", "every bathroom is upstairs, or there is none"),
            ("false iff", "there is a bathroom, and none is upstairs")]
+        definitions := [``Chatain2025.antecedent,
+          ``Chatain2025.clause,
+          ``Chatain2025.bathroomOutcome]
         proof := ``outcome_eq }]
   sentences := [("Either there isn't a bathroom, or it is upstairs.", "", interactions.scenarios)]
   predict := Theory.predict
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["The pronoun ranges over all the bathrooms of the scenario.",
     "Each sentence has the logical form its study gives it.",
@@ -443,6 +402,9 @@ def plural : Exhibit Theory (Form × Scenario) where
          [("true iff", "all of the kids laughed"),
           ("false iff", "none did"),
           ("negation", "swaps the two")]
+       definitions := [``Plurality.barePlural,
+         ``PluralDefinites.Kriz2016.pluralOutcome,
+         ``PluralDefinites.Kriz2016.notPluralOutcome]
        proof := ``PluralDefinites.Kriz2016.pluralOutcome_eq },
       { theory := krizSpector
         name := "Križ & Spector"
@@ -452,6 +414,9 @@ def plural : Exhibit Theory (Form × Scenario) where
           [("true iff", "every candidate is true, so all of the kids laughed"),
            ("false iff", "every candidate is false, so none did"),
            ("negation", "applies within each candidate")]
+        definitions := [``KrizSpector2021.TrueOnAll,
+          ``PluralDefinites.KrizSpector2021.pluralOutcome,
+          ``PluralDefinites.KrizSpector2021.notPluralOutcome]
         proof := ``PluralDefinites.KrizSpector2021.pluralOutcome_eq },
       { theory := magri
         name := "Magri"
@@ -462,6 +427,9 @@ def plural : Exhibit Theory (Form × Scenario) where
            ("true iff", "all of them did, once strengthened"),
            ("false iff", "none did, by the literal meaning"),
            ("negation", "has no strengthening to add, so the negated sentence is false once some did")]
+        definitions := [``Magri2014.strengthened,
+          ``PluralDefinites.Magri2014.pluralOutcome,
+          ``PluralDefinites.Magri2014.notPluralOutcome]
         proof := ``PluralDefinites.Magri2014.pluralOutcome_eq },
       { theory := barLev
         name := "Bar-Lev"
@@ -472,6 +440,8 @@ def plural : Exhibit Theory (Form × Scenario) where
            ("true iff", "all of them did, once exhaustified"),
            ("false iff", "none did, by the literal meaning"),
            ("negation", "has no strengthening to add, so the negated sentence is false once some did")]
+        definitions := [``PluralDefinites.BarLev2021.pluralOutcome,
+          ``PluralDefinites.BarLev2021.notPluralOutcome]
         proof := ``PluralDefinites.BarLev2021.pluralOutcome_eq },
       { theory := guerriniWehbe
         name := "Guerrini & Wehbe"
@@ -481,6 +451,9 @@ def plural : Exhibit Theory (Form × Scenario) where
           [("defined iff", "all of the kids laughed or none did"),
            ("true iff", "all did"),
            ("negation", "leaves the presupposition in place")]
+        definitions := [``GuerriniWehbe2025.pexPlural,
+          ``PluralDefinites.GuerriniWehbe2025.pluralOutcome,
+          ``PluralDefinites.GuerriniWehbe2025.notPluralOutcome]
         proof := ``PluralDefinites.GuerriniWehbe2025.pluralOutcome_eq }]
   sentences :=
     [("The kids laughed.", "", pluralScenarios.map fun (s, n) ↦ ((.plain, s), n)),
@@ -489,6 +462,7 @@ def plural : Exhibit Theory (Form × Scenario) where
       ("The kids didn't laugh.", "the plural above negation",
         pluralScenarios.map fun (s, n) ↦ ((.pluralNeg, s), n))]
   predict t c := t.predict c.1 c.2
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["There are at least two kids, and worlds that keep them apart.",
     "For Magri and Bar-Lev, a sentence is false where its literal meaning is false, unless the assumption about negation is added.",
@@ -564,6 +538,8 @@ def definite : Exhibit Theory (Form × Scenario) where
          [("true iff", "there is exactly one king, and he is bald"),
           ("false iff", "otherwise"),
           ("negation", "takes scope above the definite or below it")]
+       definitions := [``Quantifier.Det.the,
+         ``DefiniteDescriptions.Theory.outcome]
        proof := ``DefiniteDescriptions.Theory.outcome_eq_predict },
       { theory := strawson
         name := "Strawson"
@@ -573,6 +549,9 @@ def definite : Exhibit Theory (Form × Scenario) where
           [("defined iff", "there is exactly one king"),
            ("true iff", "he is bald"),
            ("negation", "leaves the presupposition in place, on either scope")]
+        definitions := [``Definite.unique,
+          ``DefiniteDescriptions.presup,
+          ``DefiniteDescriptions.Theory.outcome]
         proof := ``presup_eq_true_iff },
       { theory := strawsonAssert
         name := "Strawson, with assertion"
@@ -582,6 +561,8 @@ def definite : Exhibit Theory (Form × Scenario) where
           [("true iff", "there is exactly one king, and he is bald"),
            ("false iff", "otherwise"),
            ("negation", "above the operator is true without a king")]
+        definitions := [``DefiniteDescriptions.presup,
+          ``DefiniteDescriptions.Theory.outcome]
         proof := ``outcome_strawsonAssert }]
   sentences :=
     [("The king is bald.", "", kingScenarios.map fun (s, n) ↦ ((.plain, s), n)),
@@ -590,6 +571,7 @@ def definite : Exhibit Theory (Form × Scenario) where
       ("The king isn't bald.", "the definite above negation",
         kingScenarios.map fun (s, n) ↦ ((.defNeg, s), n))]
   predict t c := t.predict c.1 c.2
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["Neither Russell nor Strawson has a study in Linglib. Russell's theory is read off the library's quantifier *the*, and Strawson's off its uniqueness definite.",
     "The definite is evaluated against all the kings there are, with no domain restriction."]
@@ -652,6 +634,8 @@ def projection : Exhibit Theory (Sentence × Scenario) where
        source := "the weak tables: a failure anywhere is a failure of the whole"
        conditions :=
          [("defined iff", "both parts are")]
+       definitions := [``Trivalent.meetWeak,
+         ``Trivalent.joinWeak]
        proof := ``PresuppositionProjection.Theory.outcome_eq_predict },
       { theory := peters
         name := "Peters"
@@ -659,6 +643,8 @@ def projection : Exhibit Theory (Sentence × Scenario) where
         source := "the middle tables, evaluated from left to right"
         conditions :=
           [("defined iff", "both parts are, or a part to the left that is defined settles the value")]
+        definitions := [``Trivalent.meetMiddle,
+          ``Trivalent.joinMiddle]
         proof := ``PresuppositionProjection.Theory.outcome_eq_predict },
       { theory := kleene
         name := "Kleene"
@@ -666,6 +652,8 @@ def projection : Exhibit Theory (Sentence × Scenario) where
         source := "the strong tables, evaluated symmetrically"
         conditions :=
           [("defined iff", "both parts are, or either part settles the value")]
+        definitions := [``PresuppositionProjection.Theory.conj,
+          ``PresuppositionProjection.Theory.disj]
         proof := ``PresuppositionProjection.Theory.outcome_eq_predict }]
   sentences :=
     [("The king has a son, and the king's son is bald.", "presupposition on the right",
@@ -677,6 +665,7 @@ def projection : Exhibit Theory (Sentence × Scenario) where
       ("The king's son is bald, or the king has no son.", "presupposition on the left",
         sonScenarios.map fun (s, n) ↦ ((.orNoSon, s), n))]
   predict t c := t.predict c.1 c.2
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["The king has at most one son.",
     "The judgments are on sentences of the same form with other words. In two of them the presupposition is a pronoun's, taken to presuppose a bathroom as *the bathroom* would.",
@@ -726,6 +715,9 @@ def negRaising : Exhibit Theory (Sentence × Scenario) where
          [("defined iff", "Bill thinks that she left, or thinks that she did not"),
           ("true iff", "he thinks that she left"),
           ("negation", "leaves the presupposition in place")]
+       definitions := [``NegRaising.box,
+         ``NegatedAttitudes.Gajewski2007.thinkOutcome,
+         ``NegatedAttitudes.Gajewski2007.notThinkOutcome]
        proof := ``NegatedAttitudes.Gajewski2007.thinkOutcome_eq },
       { theory := theiler
         name := "Theiler, Roelofsen & Aloni"
@@ -735,6 +727,9 @@ def negRaising : Exhibit Theory (Sentence × Scenario) where
           [("defined iff", "Bill thinks that she left, or thinks that she did not"),
            ("true iff", "he thinks that she left"),
            ("negation", "leaves the presupposition in place")]
+        definitions := [``NegRaising.ofModalBase,
+          ``NegatedAttitudes.TheilerEtAl2019.thinkOutcome,
+          ``NegatedAttitudes.TheilerEtAl2019.notThinkOutcome]
         proof := ``NegatedAttitudes.TheilerEtAl2019.thinkOutcome_eq_gajewski },
       { theory := romoli
         name := "Romoli"
@@ -744,12 +739,16 @@ def negRaising : Exhibit Theory (Sentence × Scenario) where
           [("true iff", "Bill thinks that she left"),
            ("false iff", "he does not"),
            ("negation", "literally true if he does not think so, and strengthened to his thinking that she did not")]
+        definitions := [``Romoli2013b.exhNot,
+          ``NegatedAttitudes.Romoli2013b.thinkOutcome,
+          ``NegatedAttitudes.Romoli2013b.notThinkOutcome]
         proof := ``NegatedAttitudes.Romoli2013b.notThinkOutcome_eq }]
   sentences :=
     [("Bill thinks that Mary left.", "", attitudeScenarios.map fun (s, n) ↦ ((.thinks, s), n)),
       ("Bill doesn't think that Mary left.", "",
         attitudeScenarios.map fun (s, n) ↦ ((.doesntThink, s), n))]
   predict t c := t.predict c.1 c.2
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["Bill's beliefs are consistent.",
     "For Romoli, a sentence is false where its literal meaning is false. The study counts the negated sentence as false where Bill has no opinion."]
@@ -806,6 +805,9 @@ def freeChoice : Exhibit Theory (Sentence × Scenario) where
           ("true iff", "each is allowed, and not both together"),
           ("false iff", "neither is allowed, by the literal meaning"),
           ("negation", "has nothing to strengthen, so the prohibition is false once either is allowed")]
+       definitions := [``Fox2007.sauerlandAlt,
+         ``FreeChoice.Fox2007.mayOutcome,
+         ``FreeChoice.Fox2007.mayNotOutcome]
        proof := ``FreeChoice.Fox2007.mayOutcome_eq },
       { theory := barLevFox
         name := "Bar-Lev & Fox"
@@ -816,6 +818,9 @@ def freeChoice : Exhibit Theory (Sentence × Scenario) where
            ("true iff", "each is allowed, and not both together"),
            ("false iff", "neither is allowed, by the literal meaning"),
            ("negation", "has nothing to strengthen, so the prohibition is false once either is allowed")]
+        definitions := [``BarLevFox2020.fcAlts,
+          ``FreeChoice.BarLevFox2020.mayOutcome,
+          ``FreeChoice.BarLevFox2020.mayNotOutcome]
         proof := ``FreeChoice.BarLevFox2020.mayOutcome_eq },
       { theory := delPinalEtAl
         name := "Del Pinal, Bassi & Sauerland"
@@ -825,6 +830,9 @@ def freeChoice : Exhibit Theory (Sentence × Scenario) where
           [("defined iff", "each is allowed or neither is"),
            ("true iff", "each is allowed"),
            ("negation", "leaves the presupposition in place")]
+        definitions := [``DelPinalBassiSauerland2024.pexPossOr,
+          ``FreeChoice.DelPinalBassiSauerland2024.mayOutcome,
+          ``FreeChoice.DelPinalBassiSauerland2024.mayNotOutcome]
         proof := ``FreeChoice.DelPinalBassiSauerland2024.mayOutcome_eq },
       { theory := aloni
         name := "Aloni"
@@ -834,6 +842,9 @@ def freeChoice : Exhibit Theory (Sentence × Scenario) where
           [("true iff", "each is allowed"),
            ("false iff", "neither is allowed"),
            ("negation", "swaps the two")]
+        definitions := [``Aloni2022.possAOrB,
+          ``FreeChoice.Aloni2022.mayOutcome,
+          ``FreeChoice.Aloni2022.mayNotOutcome]
         proof := ``FreeChoice.Aloni2022.mayOutcome_eq }]
   sentences :=
     [("You may have cake or ice cream.", "",
@@ -841,6 +852,7 @@ def freeChoice : Exhibit Theory (Sentence × Scenario) where
       ("You may not have cake or ice cream.", "",
         permissionScenarios.map fun (s, n) ↦ ((.mayNot, s), n))]
   predict t c := t.predict c.1 c.2
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["Permission for cake and permission for ice cream are independent of one another.",
     "For Fox and for Bar-Lev and Fox, a sentence is false where its literal meaning is false.",
@@ -899,6 +911,7 @@ def knowingWho : Exhibit Theory Scenario where
        source := "knowing some true answer, also allowed by Groenendijk and Stokhof beside their own reading"
        conditions :=
          [("true iff", "he knows of some caller that they called")]
+       definitions := [``Question.KnowsSomeAnswer]
        proof := ``knows_mentionSome_iff },
       { theory := karttunen
         name := "Karttunen"
@@ -906,6 +919,8 @@ def knowingWho : Exhibit Theory Scenario where
         source := "weakly exhaustive: knowing every true answer"
         conditions :=
           [("true iff", "he knows of every caller that they called and, if nobody did, knows that")]
+        definitions := [``Karttunen1977.wh,
+          ``Karttunen1977.Knows]
         proof := ``knows_karttunen_iff_of_exists },
       { theory := gs
         name := "Groenendijk & Stokhof"
@@ -913,6 +928,8 @@ def knowingWho : Exhibit Theory Scenario where
         source := "strongly exhaustive: knowing the cell of the partition"
         conditions :=
           [("true iff", "he knows of everyone whether they called")]
+        definitions := [``GroenendijkStokhof1984.who,
+          ``GroenendijkStokhof1984.Knows]
         proof := ``knows_gs_iff }]
   sentences :=
     [("Bill knows who called.", "",
@@ -922,6 +939,7 @@ def knowingWho : Exhibit Theory Scenario where
         (.nobodyKnown, "nobody called, and he knows it"),
         (.nobodyUnknown, "nobody called, and he doesn't know it")])]
   predict := Theory.predict
+  scenarios := (``Scenario.Holds, ``existsUnique_holds)
   derivation := ``outcome_eq_predict
   assumed := ["The people who might have called are the same in every world.",
     "The scenarios do not record false beliefs."]
@@ -970,9 +988,6 @@ end Questions
 /-- Everything that the page shows. -/
 def json : Json :=
   .mkObj [("outcomes", Lean.toJson (outcomes.map Outcome.describe)),
-    ("reports", .arr (Report.all.map fun r ↦
-      Json.mkObj [("label", .str r.label),
-        ("fits", Lean.toJson (outcomes.map fun o ↦ decide (r.Fits o)))]).toArray),
     ("exhibits", .arr #[bathroom.toJson, plural.toJson, definite.toJson,
       projection.toJson, negRaising.toJson, freeChoice.toJson, knowingWho.toJson])]
 

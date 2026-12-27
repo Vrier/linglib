@@ -36,7 +36,7 @@ An inference is valid on a model if it preserves truth at every world for every 
 propositions.
 
 The last section gives a countermodel on four worlds for each inference that can fail, as the page of
-`scripts/gen_counterfactuals_page.py` shows them. They are finite, so the Limit Assumption holds in all of
+`scripts/gen_explorer_page.py` shows them. They are finite, so the Limit Assumption holds in all of
 them.
 
 ## References
