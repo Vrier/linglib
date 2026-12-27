@@ -4,6 +4,7 @@ public import Studies.Gajewski2007
 public import Linglib.Semantics.Exhaustification.Basic
 public import Linglib.Data.Examples.Romoli2013b
 public import Mathlib.Data.Fin.VecNotation
+public import Linglib.Semantics.Outcome
 
 /-!
 # Romoli (2013): A scalar implicature-based approach to neg-raising
@@ -352,5 +353,41 @@ theorem restrictor_not_licensed :
     ∀ p ∈ links, p.2.environment = .everyRestrictor →
       p.1.judgment = .ungrammatical ∧ p.2.environment.EnrichedDE := by
   decide +kernel
+
+/-! ### The outcome of a neg-raising sentence -/
+
+section Outcome
+
+/-- The outcome of *a thinks that `p`* at a world: verified where the exhaustified sentence is true
+and falsified where its literal meaning is false. -/
+noncomputable def thinkOutcome (R : SetRel W W) (p : Set W) (w : W) : Outcome :=
+  .ofProps True (w ∈ exh {R.core p, excludedMiddle R p} (R.core p)) (w ∉ R.core p)
+
+/-- The outcome of *a doesn't think that `p`* at a world. -/
+noncomputable def notThinkOutcome (R : SetRel W W) (p : Set W) (w : W) : Outcome :=
+  .ofProps True (w ∈ exhNot R p) (w ∉ (R.core p)ᶜ)
+
+theorem thinkOutcome_eq (R : SetRel W W) (p : Set W) (w : W) :
+    thinkOutcome R p w = .ofProp (w ∈ R.core p) := by
+  rw [thinkOutcome, show exh {R.core p, excludedMiddle R p} (R.core p) = R.core p from
+    exh_of_monotone (f := id) monotone_id R p, Outcome.ofProp]
+
+theorem notThinkOutcome_eq (p : Set W) (hw : w ∈ R.dom) :
+    notThinkOutcome R p w = .ofProps True (w ∈ R.core pᶜ) (w ∈ R.core p) := by
+  rw [notThinkOutcome, exhNot_eq]
+  simp only [Set.mem_inter_iff, hw, true_and, Set.mem_compl_iff, not_not]
+
+/-- Where a negated neg-raising predicate stands over another, its strengthened meaning is
+anti-additive in the complement, whichever predicate is on top. -/
+theorem isAntiAdditive_stack (R₁ R₂ : SetRel W W) :
+    Negation.HasStrength (fun p ↦ {w | IsGreatest {i | w ∈ stackAlternatives R₁ R₂ p i} (0, 0)})
+      .antiAdditive := by
+  rw [show (fun p ↦ {w | IsGreatest {i | w ∈ stackAlternatives R₁ R₂ p i} (0, 0)}) =
+      fun p ↦ Gajewski2007.every R₁ (Gajewski2007.every R₂ pᶜ) from
+    funext fun p ↦ Set.ext fun _ ↦ isGreatest_stack R₁ R₂ p]
+  exact Gajewski2007.isAntiAdditive_every
+    (Gajewski2007.isAntiAdditive_every (Negation.hasStrength_compl _))
+
+end Outcome
 
 end Romoli2013b
