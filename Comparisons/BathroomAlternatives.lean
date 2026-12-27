@@ -167,7 +167,7 @@ end Trees
 
 section Meaning
 
-open Hofmann2025
+open _root_.Hofmann2025
 open DynamicSemantics DynamicSemantics.Update
 open DynamicSemantics.Intensional DynamicSemantics.Intensional.DynamicProposition SetRel
 

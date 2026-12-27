@@ -16,7 +16,7 @@ Presupposition failure is recorded beside the value and does not replace it, sin
 give a sentence a truth value whether or not its presuppositions are met.
 
 A theory is compared by a linking map from its own objects to `Outcome`, built with
-`Outcome.ofProps` and stated in the theory's own study.
+`Outcome.ofProps` and stated beside the comparison that uses it.
 
 ## Main definitions
 

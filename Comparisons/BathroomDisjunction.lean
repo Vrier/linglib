@@ -1,22 +1,19 @@
 module
 
+public import Comparisons.Outcomes.BathroomDisjunction
 public import Linglib.Data.Examples.ElliottSudo2025
 public import Linglib.Data.Statistics.ChatainSpectorGregorio2024
 public import Linglib.Semantics.Outcome.Interaction
-public import Studies.AbneyKeshet2025
-public import Studies.Chatain2025
-public import Studies.Elliott2023
-public import Studies.Hofmann2025
 import Mathlib.Tactic.NormNum
 
 /-!
 # Four theories of bathroom disjunctions
 
 *Either there isn't a bathroom, or it is upstairs* is analyzed in four studies, which differ in what
-they count as a meaning. Each study maps its own analysis to an `Outcome` at a world, and this file
-runs the four on the same scenarios. A scenario says how many bathrooms there are, none, one or
-several, and whether all, some or none of them are upstairs. There are six, and every world is in
-exactly one.
+they count as a meaning. `Comparisons/Outcomes/BathroomDisjunction.lean` maps each analysis to an
+`Outcome` at a world, and this file runs the four on the same scenarios. A scenario says how many
+bathrooms there are, none, one or several, and whether all, some or none of them are upstairs. There
+are six, and every world is in exactly one.
 
 | Scenario | Hofmann | Hofmann, exhaustive* | Elliott, plain | Elliott, exhaustive | Abney and Keshet | Chatain |
 |---|---|---|---|---|---|---|
@@ -196,7 +193,7 @@ a bathroom, and it isn't upstairs* is considered to be an alternative. -/
 
 section Extension
 
-open Hofmann2025
+open _root_.Hofmann2025
 open DynamicSemantics DynamicSemantics.Update
 open DynamicSemantics.Intensional DynamicSemantics.Intensional.DynamicProposition SetRel
 
