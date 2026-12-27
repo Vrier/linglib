@@ -10,6 +10,8 @@ public import Linglib.Languages.English.Verbs.Inventory
 public import Linglib.Languages.English.Complementizers
 public import Linglib.Data.Examples.TheilerEtAl2019
 public import Linglib.Data.Examples.Readers
+public import Linglib.Semantics.Outcome
+public import Studies.Gajewski2007
 
 /-!
 # Theiler, Roelofsen and Aloni (2019): Picky predicates
@@ -549,5 +551,37 @@ theorem english_forms :
         ∀ z ∈ l.complementizer?,
           ∃ w ∈ (p.words x.datum).head?, w.word.map Char.toLower = z.form.toList := by
   decide +kernel
+
+/-! ### The outcome of a neg-raising sentence -/
+
+section Outcome
+
+open SetRel NegRaising
+
+variable {R : SetRel W W}
+
+/-- The outcome of *a thinks that `p`* at a world, for a subject whose doxastic state is given by
+`R`. -/
+noncomputable def thinkOutcome (R : SetRel W W) (p : Set W) (w : W) : Outcome :=
+  let v := NegRaising.ofModalBase (fun w ↦ {u | w ~[R] u}) (ofSet p) w
+  .ofProps (v ≠ .undefined) (v = .true) (v = .false)
+
+/-- The outcome of *a doesn't think that `p`* at a world. -/
+noncomputable def notThinkOutcome (R : SetRel W W) (p : Set W) (w : W) : Outcome :=
+  let v := (NegRaising.ofModalBase (fun w ↦ {u | w ~[R] u}) (ofSet p) w)ᶜ
+  .ofProps (v ≠ .undefined) (v = .true) (v = .false)
+
+/-- With a declarative complement the outcomes are those of the presuppositional account of
+[gajewski-2007]. -/
+theorem thinkOutcome_eq_gajewski (R H : SetRel W W) (p : Set W) (w : W) :
+    thinkOutcome R p w = Gajewski2007.thinkOutcome R H p w := by
+  simp only [thinkOutcome, Gajewski2007.thinkOutcome, ofModalBase_ofSet_eq_box R H]
+
+theorem notThinkOutcome_eq_gajewski (R H : SetRel W W) (p : Set W) (w : W) :
+    notThinkOutcome R p w = Gajewski2007.notThinkOutcome R H p w := by
+  simp only [notThinkOutcome, Gajewski2007.notThinkOutcome, ofModalBase_ofSet_eq_box R H, negation,
+    Pi.compl_apply]
+
+end Outcome
 
 end TheilerEtAl2019

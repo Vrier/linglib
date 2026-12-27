@@ -12,6 +12,7 @@ public import Linglib.Data.Examples.Gajewski2007
 public import Linglib.Data.Examples.Readers
 public import Linglib.Data.Examples.Gloss
 public import Linglib.Logic.Trivalent.Quantifier
+public import Linglib.Semantics.Outcome
 
 /-!
 # Gajewski (2007): Neg-Raising and Polarity
@@ -521,5 +522,59 @@ theorem strawsonAntiAdditive_rows :
 theorem finite_boundary :
     ex_74.judgment = .questionable ∧ Environment.notSome.AntiAdditive := by
   decide +kernel
+
+/-! ### The outcome of a neg-raising sentence -/
+
+section Outcome
+
+open Classical in
+/-- The outcome of *a thinks that `p`* at a world. Where the excluded middle is false the sentence
+is a presupposition failure. -/
+noncomputable def thinkOutcome (R H : SetRel W W) (p : Set W) (w : W) : Outcome :=
+  let v := box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w
+  .ofProps (v ≠ .undefined) (v = .true) (v = .false)
+
+/-- The outcome of *a doesn't think that `p`* at a world. -/
+noncomputable def notThinkOutcome (R H : SetRel W W) (p : Set W) (w : W) : Outcome :=
+  .ofProps (negation R H p w ≠ .undefined) (negation R H p w = .true) (negation R H p w = .false)
+
+variable {p : Set W}
+
+open Classical in
+private theorem box_ofProp (hw : w ∈ R.dom) :
+    (box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w ≠ .undefined ↔ w ∈ excludedMiddle R p) ∧
+      (box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w = .true ↔ w ∈ R.core p) ∧
+        (box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w = .false ↔ w ∈ R.core pᶜ) := by
+  have hd : box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w ≠ .undefined ↔
+      w ∈ excludedMiddle R p := by
+    simp [box_ne_undefined_iff, Trivalent.posExt, Trivalent.gapExt, mem_core]
+  have hf : box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w = .false ↔ w ∈ R.core pᶜ := by
+    obtain ⟨u, hu⟩ := hw
+    simpa [box_eq_false_iff, Box, mem_core] using fun _ ↦ ⟨u, hu⟩
+  refine ⟨hd, ⟨fun h ↦ ?_, fun h ↦ ?_⟩, hf⟩
+  · refine (hd.1 (by simp [h])).resolve_right fun hn ↦ ?_
+    rw [hf.2 hn] at h
+    simp at h
+  · rcases Trivalent.trichotomy (box R H (fun u ↦ Trivalent.ofProp (u ∈ p)) w) with h' | h' | h'
+    · obtain ⟨u, hu⟩ := hw
+      exact absurd (h hu) (hf.1 h' hu)
+    · exact absurd h' (hd.2 (.inl h))
+    · exact h'
+
+theorem thinkOutcome_eq (H : SetRel W W) (p : Set W) (hw : w ∈ R.dom) :
+    thinkOutcome R H p w =
+      .ofProps (w ∈ excludedMiddle R p) (w ∈ R.core p) (w ∈ R.core pᶜ) := by
+  obtain ⟨hd, ht, hf⟩ := box_ofProp (H := H) (p := p) hw
+  simp only [thinkOutcome, hd, ht, hf]
+
+theorem notThinkOutcome_eq (H : SetRel W W) (p : Set W) (hw : w ∈ R.dom) :
+    notThinkOutcome R H p w =
+      .ofProps (w ∈ excludedMiddle R p) (w ∈ R.core pᶜ) (w ∈ R.core p) := by
+  obtain ⟨hd, ht, hf⟩ := box_ofProp (H := H) (p := p) hw
+  simp only [notThinkOutcome, negation, Pi.compl_apply, ne_eq, Trivalent.compl_eq_undefined_iff,
+    Trivalent.compl_eq_true_iff, Trivalent.compl_eq_false_iff]
+  rw [← ne_eq, hd, ht, hf]
+
+end Outcome
 
 end Gajewski2007

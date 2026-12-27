@@ -2,6 +2,7 @@ module
 
 public import Linglib.Semantics.Plurality.Homogeneity
 public import Linglib.Pragmatics.Addressing
+public import Linglib.Semantics.Outcome
 
 /-!
 # Križ (2016): Homogeneity, Non-Maximality, and All
@@ -290,5 +291,36 @@ theorem generalisedTruthValue_distributive (pred : Atom → Prop) [DecidablePred
   · exact ite_eq_left ((Trivalent.supervaluation_eq_true_iff ..).1 h)
 
 end Generalised
+
+/-! ### The outcome of a plural predication -/
+
+section Outcome
+
+variable {Atom W : Type*} (x : Finset Atom) (P : Atom → W → Prop) [∀ a w, Decidable (P a w)]
+  (w : W)
+
+/-- The outcome of *the `x` are `P`* at a world. The third value is not presuppositional (§4.4), so
+it is a gap and not a presupposition failure. -/
+noncomputable def pluralOutcome : Outcome :=
+  .ofProps True (barePlural P x w = .true) (barePlural P x w = .false)
+
+/-- The outcome of *the `x` are not `P`*, with the plural in the scope of negation. -/
+noncomputable def notPluralOutcome : Outcome :=
+  .ofProps True ((barePlural P x w)ᶜ = .true) ((barePlural P x w)ᶜ = .false)
+
+variable {x}
+
+theorem pluralOutcome_eq (hx : x.Nonempty) :
+    pluralOutcome x P w = .ofProps True (∀ a ∈ x, P a w) (∀ a ∈ x, ¬ P a w) := by
+  simp only [pluralOutcome, barePlural, Trivalent.supervaluation_eq_true_iff,
+    Trivalent.supervaluation_eq_false_iff, hx, true_and]
+
+theorem notPluralOutcome_eq (hx : x.Nonempty) :
+    notPluralOutcome x P w = .ofProps True (∀ a ∈ x, ¬ P a w) (∀ a ∈ x, P a w) := by
+  simp only [notPluralOutcome, Trivalent.compl_eq_true_iff, Trivalent.compl_eq_false_iff,
+    barePlural, Trivalent.supervaluation_eq_true_iff, Trivalent.supervaluation_eq_false_iff, hx,
+    true_and]
+
+end Outcome
 
 end Kriz2016

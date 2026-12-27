@@ -43,6 +43,13 @@ lean_lib Linglib where
 lean_lib Studies where
   globs := #[.submodules `Studies]
 
+/-- The comparisons: one file per phenomenon, running the models of several studies on the same
+    cases. A study is about one paper, so a comparison of several has its own library, which
+    imports the studies and which nothing imports. -/
+@[default_target]
+lean_lib Comparisons where
+  globs := #[.submodules `Comparisons]
+
 /-- Blog essays: novel synthesis and explorations accompanying blog posts.
     These import from Linglib but are not part of the library proper. -/
 lean_lib PsychVerbs where
