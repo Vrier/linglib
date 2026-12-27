@@ -10,8 +10,9 @@ has no place there, and whether it belongs here is an open question.
 
 - **Scenarios.** The cases the theories are run on, stated without reference to any theory, with a
   proof that every situation is in one of them.
-- **Predictions.** Each study maps its own analysis to an `Outcome`
-  (`Linglib/Semantics/Outcome.lean`), in the study's own file. The table of predictions is proved
+- **Predictions.** Each analysis is mapped to an `Outcome` (`Linglib/Semantics/Outcome.lean`) from
+  the model of its study. The maps are in `Outcomes/`, under a namespace named for the study, and not
+  in the study, since they can add assumptions that the paper does not make. The table of predictions is proved
   equal to what those maps yield. It is never only written down.
 - **Separations.** Theorems that say which scenarios separate which theories.
 - **Judgments.** The reported judgments that bear on a separating scenario, read from

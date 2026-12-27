@@ -5,7 +5,6 @@ public import Linglib.Logic.Trivalent.Quantifier
 public import Linglib.Semantics.Presupposition.TwoDimensional
 public import Linglib.Semantics.Plurality.Homogeneity
 public import Studies.BarLevFox2020
-public import Linglib.Semantics.Outcome
 
 /-!
 # Del Pinal, Bassi and Sauerland (2024): Free choice and presuppositional exhaustification
@@ -557,39 +556,5 @@ theorem universal_negative_free_choice {R : SetRel W W} {D : Type*} {S : D → P
     not_exists, not_and, ← forall₂_and]
   exact forall₂_congr fun x hx ↦
     negative_free_choice_under_negation (h₁ x hx) (h₂ x hx) (h x hx)
-
-/-! ### The outcome of a permission sentence -/
-
-section Outcome
-
-variable (R : SetRel W W) (a b : Set W) (w : W)
-
-/-- The outcome of *you may `a` or `b`* at a world. Where the presupposition that the disjuncts are
-alike is false the sentence is a presupposition failure. -/
-noncomputable def mayOutcome : Outcome :=
-  .ofProps (pexPossOr R a b w ≠ .undefined) (pexPossOr R a b w = .true)
-    (pexPossOr R a b w = .false)
-
-/-- The outcome of *you may not `a` or `b`* at a world, with the presupposition projecting through
-negation. -/
-noncomputable def mayNotOutcome : Outcome :=
-  .ofProps ((pexPossOr R a b w)ᶜ ≠ .undefined) ((pexPossOr R a b w)ᶜ = .true)
-    ((pexPossOr R a b w)ᶜ = .false)
-
-variable {R a b}
-
-theorem mayOutcome_eq (hF : FreeChoiceWitnesses R a b) :
-    mayOutcome R a b w = .ofProps (w ∈ R.preimage a ↔ w ∈ R.preimage b)
-      (w ∈ R.preimage a ∧ w ∈ R.preimage b) (w ∉ R.preimage a ∧ w ∉ R.preimage b) := by
-  rw [mayOutcome, pexPossOr_ne_undefined_iff hF, free_choice hF, double_prohibition]
-
-theorem mayNotOutcome_eq (hF : FreeChoiceWitnesses R a b) :
-    mayNotOutcome R a b w = .ofProps (w ∈ R.preimage a ↔ w ∈ R.preimage b)
-      (w ∉ R.preimage a ∧ w ∉ R.preimage b) (w ∈ R.preimage a ∧ w ∈ R.preimage b) := by
-  rw [mayNotOutcome, ne_eq, Trivalent.compl_eq_undefined_iff, ← ne_eq,
-    pexPossOr_ne_undefined_iff hF, Trivalent.compl_eq_true_iff, Trivalent.compl_eq_false_iff,
-    free_choice hF, double_prohibition]
-
-end Outcome
 
 end DelPinalBassiSauerland2024

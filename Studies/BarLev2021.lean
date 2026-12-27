@@ -4,7 +4,6 @@ public import Studies.BarLevFox2020
 public import Linglib.Semantics.Exhaustification.Pruning
 public import Linglib.Semantics.Plurality.Homogeneity
 public import Linglib.Data.Statistics.KrizChemla2015
-public import Linglib.Semantics.Outcome
 
 /-!
 # Bar-Lev (2021): An Implicature Account of Homogeneity and Non-Maximality
@@ -335,53 +334,5 @@ theorem krizChemla_negation_residue :
     (separating_holds _) ⟨0, by simp⟩ hg C).2
 
 end KrizChemla
-
-/-! ### The outcome of a plural predication -/
-
-section Outcome
-
-variable (x P) (w : W)
-
-/-- The outcome of *the `x` are `P`* at a world: verified where the exhaustified sentence is true,
-falsified where the unexhaustified one is already false. In between, the sentence is literally true
-and its implicature false. -/
-noncomputable def pluralOutcome : Outcome :=
-  .ofProps True (w ∈ exhᴵᴱ⁺ᴵᴵ (supClosure (atom P '' ↑x)) (⋃ a ∈ x, atom P a))
-    (w ∉ ⋃ a ∈ x, atom P a)
-
-/-- The outcome of *the `x` are not `P`*, with negation over the existential pluralization and the
-negated subdomain alternatives. -/
-noncomputable def notPluralOutcome : Outcome :=
-  .ofProps True (w ∈ exhᴵᴱ⁺ᴵᴵ (compl '' supClosure (atom P '' ↑x)) (⋃ a ∈ x, atom P a)ᶜ)
-    (w ∉ (⋃ a ∈ x, atom P a)ᶜ)
-
-variable {x P}
-
-theorem pluralOutcome_eq (h : Separating x (atom P)) (hne : x.Nonempty) :
-    pluralOutcome x P w = .ofProps True (∀ a ∈ x, P a w) (∀ a ∈ x, ¬ P a w) := by
-  rw [pluralOutcome, exhII_eq_universal h hne]
-  simp [atom]
-
-/-- The gap is the paper's gappiness: some question selects a reading true at the world, and
-another question one false there. -/
-theorem pluralOutcome_eq_gap_iff (h : Separating x (atom P)) (hne : x.Nonempty) :
-    pluralOutcome x P w = .gap ↔ Gappy x P w := by
-  rw [pluralOutcome_eq w h hne, gappy_iff h hne]
-  have : ((∃ a ∈ x, P a w) ∧ ∃ a ∈ x, ¬ P a w) ↔
-      (¬ ∀ a ∈ x, ¬ P a w) ∧ ¬ ∀ a ∈ x, P a w := by
-    push Not
-    rfl
-  rw [this]
-  generalize (∀ a ∈ x, P a w) = p, (∀ a ∈ x, ¬ P a w) = q
-  by_cases p <;> by_cases q <;> simp only [Outcome.ofProps, decide_true, decide_false, *] <;> decide
-
-theorem notPluralOutcome_eq (hn : ∃ w, ∀ a ∈ x, ¬ P a w) :
-    notPluralOutcome x P w = .ofProp (∀ a ∈ x, ¬ P a w) := by
-  obtain ⟨w₀, h₀⟩ := hn
-  rw [notPluralOutcome, exhII_compl_biUnion subset_rfl ⟨w₀, by simpa [atom] using h₀⟩,
-    Outcome.ofProp]
-  simp [atom]
-
-end Outcome
 
 end BarLev2021

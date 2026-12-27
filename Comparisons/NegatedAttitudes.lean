@@ -1,9 +1,7 @@
 module
 
+public import Comparisons.Outcomes.NegatedAttitudes
 public import Linglib.Data.Examples.Gajewski2007
-public import Studies.Gajewski2007
-public import Studies.Romoli2013b
-public import Studies.TheilerEtAl2019
 
 /-!
 # Three theories of neg-raising
