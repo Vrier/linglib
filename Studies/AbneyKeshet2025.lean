@@ -686,8 +686,9 @@ def bathroomScenario (B U : E → W → Prop) : Scenario W E where
     | .funnyPlace => U (es 0) w
     | _ => False
 
-/-- The outcome of the bathroom disjunction at a world: presupposition failure where its translation
-is infelicitous, and otherwise its classical truth value. -/
+/-- The outcome of the bathroom disjunction at a world: its classical truth value, and whether its
+translation is felicitous. The two are independent in PIP, so an infelicitous disjunction still has
+a truth value. -/
 noncomputable def bathroomOutcome (B U : E → W → Prop) (w : W) : Outcome :=
   .ofProps (bathroom143.expandSelf.Felicitous (bathroomScenario B U).model fun _ => world w)
     (bathroom143.expandSelf.Realize (bathroomScenario B U).model fun _ => world w)
@@ -700,7 +701,6 @@ theorem bathroomOutcome_eq (B U : E → W → Prop) (w : W) :
   rw [bathroomOutcome, Formula.realize_neg, felicitous_bathroom143_iff _ (fun _ => world w) rfl,
     realize_bathroom143_iff _ (fun _ => world w) rfl]
   simp [bathroomScenario]
-
 
 /-! ### Donkey pronouns -/
 

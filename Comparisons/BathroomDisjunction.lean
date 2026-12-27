@@ -1,10 +1,12 @@
 module
 
 public import Linglib.Data.Examples.ElliottSudo2025
+public import Linglib.Data.Statistics.ChatainSpectorGregorio2024
 public import Studies.AbneyKeshet2025
 public import Studies.Chatain2025
 public import Studies.Elliott2023
 public import Studies.Hofmann2025
+import Mathlib.Tactic.NormNum
 
 /-!
 # Four theories of bathroom disjunctions
@@ -20,14 +22,16 @@ exactly one.
 | no bathroom | true | true | true | true | true |
 | one, upstairs | true | true | true | true | true |
 | one, elsewhere | false | false | false | false | false |
-| several, all upstairs | true | true | true | failure | true |
-| several, some upstairs | true | both | gap | failure | gap |
-| several, none upstairs | false | false | false | failure | false |
+| several, all upstairs | true | true | true | true, failure | true |
+| several, some upstairs | true | both | gap | false, failure | gap |
+| several, none upstairs | false | false | false | false, failure | false |
 
 The table is `Theory.predict`, and `Theory.outcome_eq_predict` derives it from the models of the
-studies, over any worlds and individuals. The theories therefore agree wherever there is at most one
-bathroom. Abney and Keshet differ from the rest wherever there are several, and the rest differ from
-one another only where some bathrooms are upstairs and others are not.
+studies, over any worlds and individuals. Abney and Keshet's theory keeps truth apart from felicity,
+so its truth value is given together with the failure of the presupposition. The theories agree
+wherever there is at most one bathroom. Abney and Keshet differ from the rest wherever there are
+several, and the rest differ from one another only where some bathrooms are upstairs and others are
+not.
 
 Exhaustive assertion is shown here at the question that distinguishes every world. There Elliott and
 Chatain agree in every scenario, so no judgment on this sentence, in a single scenario, separates
@@ -45,6 +49,26 @@ in the other scenarios it does not change.
 * *Either Gabe doesn't have an umbrella, or he forgot to bring it* has a universal reading, so it is
   not true in the mixed scenario. No column of the table fits both this and the credit card
   sentence. Elliott's theory fits both if the question changes with the sentence.
+
+## The ratings
+
+Chatain, Spector and Gregorio had *Either there isn't a triangle, or it is blue* rated against
+pictures of five of the six scenarios. The mixed scenario was rated above the scenario with one
+triangle of another color, and below the one with two blue triangles. A theory is compared with this
+by a link from outcomes to ratings, which is an assumption of its own (`Theory.Fits`).
+
+* Under no link does Hofmann's theory fit, since it has the same outcome in the mixed scenario as
+  where all the triangles are blue (`Theory.not_fits_hofmann`).
+* Abney and Keshet's fits under no link on which presupposition failure never raises a rating
+  (`Theory.not_fits_abneyKeshet`).
+* Elliott's, plain or exhaustive, and Chatain's fit under every link that is strictly monotone in
+  the truth order of the four values (`Theory.fits_iff_of_strictMono`).
+
+The ratings are means over participants and trials. A link gives one rating to one outcome, so a
+theory on which the sentence is ambiguous, or is sometimes strengthened, is not covered. Hofmann
+allows that a pragmatic strengthening be added, and with one the theory may fit. Nearly half of the
+participants were excluded, most of them because they gave the disjunction a low rating where there
+was no triangle, a scenario in which every theory here has it true.
 
 ## Implementation notes
 
@@ -65,6 +89,7 @@ sentence, with the predicates replaced.
 
 * [abney-keshet-2025]
 * [chatain-2025]
+* [chatain-spector-gregorio-2024]
 * [elliott-2023]
 * [elliott-sudo-2025]
 * [hofmann-2025]
@@ -73,6 +98,8 @@ sentence, with the predicates replaced.
 @[expose] public section
 
 namespace BathroomDisjunction
+
+open Bilattice
 
 /-! ### The scenarios -/
 
@@ -173,7 +200,8 @@ noncomputable def outcome (B U : E → W → Prop) (w : W) : Theory → Outcome
 def predict : Theory → Scenario → Outcome
   | _, .noBathroom | _, .oneUpstairs => .true
   | _, .oneElsewhere => .false
-  | abneyKeshet, _ => .failure
+  | abneyKeshet, .allUpstairs => .failure FOUR.T
+  | abneyKeshet, .mixed | abneyKeshet, .noneUpstairs => .failure FOUR.F
   | _, .allUpstairs => .true
   | _, .noneUpstairs => .false
   | hofmann, .mixed => .true
@@ -218,22 +246,22 @@ theorem outcome_eq_predict [Nonempty E] {B U : E → W → Prop} {w : W} {s : Sc
   cases s with
   | noBathroom =>
     have h₀ : ∀ e, ¬ B e w := not_exists.1 h
-    cases t <;> simp [h₀, Outcome.ofProps, predict]
+    cases t <;> simp [h₀, Outcome.ofProps, predict] <;> rfl
   | oneUpstairs =>
     obtain ⟨h₁, ha⟩ : (∃! e, B e w) ∧ ∀ e, B e w → U e w := h
     obtain ⟨hs, hsn, han⟩ := hv h₁.exists ha
     cases t <;> simp only [h₁, h₁.exists, eq_true ha, hs, hsn, han] <;>
-      simp [Outcome.ofProps, predict]
+      simp [Outcome.ofProps, predict] <;> rfl
   | oneElsewhere =>
     obtain ⟨h₁, ha⟩ : (∃! e, B e w) ∧ ∀ e, B e w → ¬ U e w := h
     obtain ⟨hs, hsn, han⟩ := hn h₁.exists ha
     cases t <;> simp only [h₁, h₁.exists, eq_true ha, hs, hsn, han] <;>
-      simp [Outcome.ofProps, predict]
+      simp [Outcome.ofProps, predict] <;> rfl
   | allUpstairs =>
     obtain ⟨h₀, h₁, ha⟩ : (∃ e, B e w) ∧ (¬ ∃! e, B e w) ∧ ∀ e, B e w → U e w := h
     obtain ⟨hs, hsn, han⟩ := hv h₀ ha
     cases t <;> simp only [h₀, h₁, eq_true ha, hs, hsn, han] <;>
-      simp [Outcome.ofProps, predict]
+      simp [Outcome.ofProps, predict] <;> rfl
   | mixed =>
     have h₁ : ¬ ∃! e, B e w := not_existsUnique_of_mixed h
     obtain ⟨hs, hsn⟩ : (∃ e, B e w ∧ U e w) ∧ ∃ e, B e w ∧ ¬ U e w := h
@@ -241,12 +269,12 @@ theorem outcome_eq_predict [Nonempty E] {B U : E → W → Prop} {w : W} {s : Sc
     have ha : ¬ ∀ e, B e w → U e w := fun ha ↦ (hv h₀ ha).2.1 hsn
     have han : ¬ ∀ e, B e w → ¬ U e w := fun han ↦ (hn h₀ han).2.1 hs
     cases t <;> simp only [h₀, h₁, ha, hs, hsn, han] <;>
-      simp [Outcome.ofProps, predict]
+      simp [Outcome.ofProps, predict] <;> rfl
   | noneUpstairs =>
     obtain ⟨h₀, h₁, ha⟩ : (∃ e, B e w) ∧ (¬ ∃! e, B e w) ∧ ∀ e, B e w → ¬ U e w := h
     obtain ⟨hs, hsn, han⟩ := hn h₀ ha
     cases t <;> simp only [h₀, h₁, eq_true ha, hs, hsn, han] <;>
-      simp [Outcome.ofProps, predict]
+      simp [Outcome.ofProps, predict] <;> rfl
 
 /-! ### Where the theories part -/
 
@@ -340,7 +368,7 @@ open ElliottSudo2025.Examples
 where every plant is one of several and was bought along with eight others. Every theory but Abney
 and Keshet's has its presuppositions met there. -/
 theorem sagePlant_iff (t : Theory) :
-    (t.predict .allUpstairs ≠ .failure ↔ ex_14.judgment = .acceptable) ↔ t ≠ .abneyKeshet := by
+    ((t.predict .allUpstairs).defined ↔ ex_14.judgment = .acceptable) ↔ t ≠ .abneyKeshet := by
   revert t
   decide
 
@@ -366,5 +394,82 @@ theorem umbrella_iff (t : Theory) :
   decide
 
 end Judgments
+
+/-! ### The ratings -/
+
+section Ratings
+
+open ChatainSpectorGregorio2024
+
+/-- The scenario that a picture shows, with the shapes mentioned as the bathrooms and those of the
+color mentioned as the things upstairs. -/
+def scenario : DisjCondition → Scenario
+  | .oneFalse => .oneElsewhere
+  | .existential => .mixed
+  | .universal => .allUpstairs
+  | .unique => .oneUpstairs
+  | .firstTrue => .noBathroom
+
+namespace Theory
+
+variable {α : Type*} [Preorder α]
+
+/-- A theory fits the ratings under a link from outcomes to ratings if, wherever one condition was
+rated significantly above another, the link gives a higher rating to the outcome that the theory
+predicts there. A comparison without a significant difference asks nothing of the theory. -/
+def Fits (link : Outcome → α) (t : Theory) : Prop :=
+  ∀ row ∈ disjTests, row.p.Significant (1 / 20) →
+    link (t.predict (scenario row.second)) < link (t.predict (scenario row.first))
+
+/-- To fit the ratings is to have the mixed scenario rated between the scenario with one bathroom
+elsewhere and the scenario with several bathrooms upstairs. -/
+theorem fits_iff {link : Outcome → α} {t : Theory} :
+    t.Fits link ↔ link (t.predict .oneElsewhere) < link (t.predict .mixed) ∧
+      link (t.predict .mixed) < link (t.predict .allUpstairs) := by
+  have h₁ : (⟨.lt, ⟨22, 17⟩⟩ : Data.Statistics.PValue).Significant (1 / 20) := by
+    norm_num [Data.Statistics.Decimal.toRat]
+  have h₂ : (⟨.eq, ⟨1746, 10⟩⟩ : Data.Statistics.PValue).Significant (1 / 20) := by
+    norm_num [Data.Statistics.Decimal.toRat]
+  have h₃ : ¬ (⟨.eq, ⟨267, 3⟩⟩ : Data.Statistics.PValue).Significant (1 / 20) := by
+    norm_num [Data.Statistics.Decimal.toRat]
+  simp only [Fits, disjTests, scenario, List.forall_mem_cons, h₁, h₂, h₃, forall_const,
+    false_imp_iff, List.not_mem_nil, implies_true, and_true]
+
+/-- Hofmann's theory fits under no link. -/
+theorem not_fits_hofmann (link : Outcome → α) : ¬ hofmann.Fits link := fun h ↦
+  lt_irrefl _ (fits_iff.1 h).2
+
+/-- Abney and Keshet's theory fits under no link on which presupposition failure never raises a
+rating. -/
+theorem not_fits_abneyKeshet {link : Outcome → α}
+    (h : ∀ x, link (.failure x) ≤ link ⟨x, true⟩) : ¬ abneyKeshet.Fits link := fun hf ↦
+  ((fits_iff.1 hf).1.trans_le (h FOUR.F)).false
+
+/-- Where the rating depends on the value alone and is strictly monotone in the truth order, the
+theories that fit are Elliott's, plain and exhaustive, and Chatain's. -/
+theorem fits_iff_of_strictMono {link : FOUR → α} (h : StrictMono link) (t : Theory) :
+    t.Fits (fun o ↦ link o.value) ↔ t ∈ [elliott, elliottExh, chatain] := by
+  have hU : link FOUR.F < link FOUR.U ∧ link FOUR.U < link FOUR.T :=
+    ⟨h (lt_of_le_of_ne (by decide) (by decide)), h (lt_of_le_of_ne (by decide) (by decide))⟩
+  have hI : link FOUR.F < link FOUR.I ∧ link FOUR.I < link FOUR.T :=
+    ⟨h (lt_of_le_of_ne (by decide) (by decide)), h (lt_of_le_of_ne (by decide) (by decide))⟩
+  cases t
+  · exact iff_of_false (not_fits_hofmann _) (by decide)
+  · exact iff_of_true (fits_iff.2 hI) (by decide)
+  · exact iff_of_true (fits_iff.2 hU) (by decide)
+  · exact iff_of_false (not_fits_abneyKeshet (link := fun o ↦ link o.value) fun _ ↦ le_rfl)
+      (by decide)
+  · exact iff_of_true (fits_iff.2 hU) (by decide)
+
+/-- Two blue triangles and one were not rated significantly differently. Only Abney and Keshet's
+theory distinguishes the two scenarios, by the failure of a presupposition. -/
+theorem predict_allUpstairs_eq_oneUpstairs_iff (t : Theory) :
+    t.predict .allUpstairs = t.predict .oneUpstairs ↔ t ≠ abneyKeshet := by
+  revert t
+  decide
+
+end Theory
+
+end Ratings
 
 end BathroomDisjunction

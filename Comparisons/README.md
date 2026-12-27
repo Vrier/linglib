@@ -17,5 +17,8 @@ has no place there, and whether it belongs here is an open question.
 - **Judgments.** The reported judgments that bear on a separating scenario, read from
   `Linglib/Data/Examples/`. A mismatch counts against a theory together with auxiliary assumptions,
   and the file says what those are.
+- **Experimental results.** Printed test results, read from `Linglib/Data/Statistics/`. The link from
+  outcomes to what participants did is an assumption of its own. It is an explicit argument of the
+  theorems, so that another link can be put in its place.
 
 Nothing imports a file of this directory.
