@@ -32,7 +32,7 @@ nearest operator over it: *irgendein* carries `[∃]` and an in situ wh-phrase `
 ## Main definitions
 
 * `KratzerShimoyama2002.opExists`, `KratzerShimoyama2002.opForall`, `KratzerShimoyama2002.opNeg`:
-  the sentential operators.
+  the sentential operators, with notation `[∃] A`, `[∀] A` and `[Neg] A`.
 * `KratzerShimoyama2002.possibly`, `KratzerShimoyama2002.necessarily`: what a modal over a set of
   alternatives says.
 * `KratzerShimoyama2002.distribution`: the distribution requirement.
@@ -75,33 +75,40 @@ variable {W E : Type*}
 theorem seq_singleton (f : E → W → Prop) (A : Set E) : Set.seq {f} A = f '' A := by
   ext p; simp [Set.mem_seq_iff]
 
-/-- `opExists A` is existential closure, the single proposition true where some alternative is. -/
+/-- `opExists A` is existential closure, written `[∃] A` as in the paper: the single proposition
+true where some alternative is. -/
 def opExists (A : Set (W → Prop)) : Set (W → Prop) := {sSup A}
 
-/-- `opForall A` is universal closure, the single proposition true where every alternative is. -/
+/-- `opForall A` is universal closure, written `[∀] A` as in the paper: the single proposition
+true where every alternative is. -/
 def opForall (A : Set (W → Prop)) : Set (W → Prop) := {sInf A}
 
-/-- `opNeg A` is negative closure, the single proposition true where no alternative is. -/
+/-- `opNeg A` is negative closure, written `[Neg] A` as in the paper: the single proposition true
+where no alternative is. -/
 def opNeg (A : Set (W → Prop)) : Set (W → Prop) := {(sSup A)ᶜ}
 
-theorem opExists_singleton (p : W → Prop) : opExists {p} = {p} := by simp [opExists]
+@[inherit_doc] scoped notation:max "[∃] " A:max => opExists A
+@[inherit_doc] scoped notation:max "[∀] " A:max => opForall A
+@[inherit_doc] scoped notation:max "[Neg] " A:max => opNeg A
 
-theorem opForall_singleton (p : W → Prop) : opForall {p} = {p} := by simp [opForall]
+theorem opExists_singleton (p : W → Prop) : [∃] {p} = {p} := by simp [opExists]
+
+theorem opForall_singleton (p : W → Prop) : [∀] {p} = {p} := by simp [opForall]
 
 -- (4)
-theorem opForall_opExists (A : Set (W → Prop)) : opForall (opExists A) = opExists A :=
+theorem opForall_opExists (A : Set (W → Prop)) : [∀] ([∃] A) = [∃] A :=
   opForall_singleton _
 
-theorem opExists_opForall (A : Set (W → Prop)) : opExists (opForall A) = opForall A :=
+theorem opExists_opForall (A : Set (W → Prop)) : [∃] ([∀] A) = [∀] A :=
   opExists_singleton _
 
 -- §2
 theorem opExists_image (P : E → W → Prop) (A : Set E) :
-    opExists (P '' A) = {fun w ↦ ∃ x ∈ A, P x w} := by
+    [∃] (P '' A) = {fun w ↦ ∃ x ∈ A, P x w} := by
   rw [opExists, sSup_image]; congr 1; funext w; simp
 
 theorem opForall_image (P : E → W → Prop) (A : Set E) :
-    opForall (P '' A) = {fun w ↦ ∀ x ∈ A, P x w} := by
+    [∀] (P '' A) = {fun w ↦ ∀ x ∈ A, P x w} := by
   rw [opForall, sInf_image]; congr 1; funext w; simp
 
 end Composition
@@ -131,12 +138,12 @@ theorem dare_nemutta (w : W) :
   ext p; simp [eq_comm]
 
 theorem dare_ka (w : W) :
-    opExists (Set.seq (nemutta slept) (alternatives sort Japanese.Pronouns.dare w)) =
+    [∃] (Set.seq (nemutta slept) (alternatives sort Japanese.Pronouns.dare w)) =
       {fun w' ↦ ∃ x, sort .person x w ∧ slept x w'} := by
   rw [alternatives_dare, nemutta, seq_singleton, opExists_image]; rfl
 
 theorem dare_mo (w : W) :
-    opForall (Set.seq (nemutta slept) (alternatives sort Japanese.Pronouns.dare w)) =
+    [∀] (Set.seq (nemutta slept) (alternatives sort Japanese.Pronouns.dare w)) =
       {fun w' ↦ ∀ x, sort .person x w → slept x w'} := by
   rw [alternatives_dare, nemutta, seq_singleton, opForall_image]; rfl
 
@@ -221,10 +228,10 @@ theorem necessarily_mono : Monotone (necessarily R (W := W)) :=
   fun _ _ h ↦ box_mono R fun _ ⟨p, hp, hpv⟩ ↦ ⟨p, h hp, hpv⟩
 
 -- §7: a modal over alternatives is the modal over their existential closure
-theorem kann_opExists (A : Set (W → Prop)) : kann R (opExists A) = kann R A := by
+theorem kann_opExists (A : Set (W → Prop)) : kann R ([∃] A) = kann R A := by
   simp [kann, possibly, opExists]
 
-theorem muss_opExists (A : Set (W → Prop)) : muss R (opExists A) = muss R A := by
+theorem muss_opExists (A : Set (W → Prop)) : muss R ([∃] A) = muss R A := by
   simp [muss, necessarily, opExists]
 
 -- §6
