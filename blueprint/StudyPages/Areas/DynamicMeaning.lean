@@ -118,7 +118,7 @@ An indefinite contributes a random assignment, and a pronoun the value of its va
 *Indefinites in antecedents.* $`([x] ; D_1) \Rightarrow D_2` is $`[x] \Rightarrow (D_1 \Rightarrow D_2)`, which lets $`i` through if and only if $`D_1 \Rightarrow D_2` has an output at $`i[x \mapsto e]` for every $`e`.
 :::
 
-The indefinites of _if a man owns a donkey, he beats it_ therefore have universal force: every man beats every donkey he owns.
+The indefinites of _if a man owns a donkey, he beats it_ therefore have universal force: every man beats every donkey he owns. From Heim 1982:
 
 {examples Heim1982 "conditional_donkey, relative_donkey"}
 
@@ -233,6 +233,8 @@ After a negated indefinite, a pronoun asserted by the same speaker leaves no wor
 For negated indefinites in disjunctions see {ref "topic-bathroom"}[Bathroom disjunctions].
 
 ## Weak and strong readings of donkey sentences
+
+From Kanazawa 1994:
 
 {examples Kanazawa1994 "strong_dominant" (readings := true)}
 

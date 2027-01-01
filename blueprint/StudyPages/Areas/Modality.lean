@@ -210,11 +210,13 @@ A Sobel sequence has the form _if A, C; but if A and B, not C_.
 For a fixed horizon that contains a $`q`-world, antecedent strengthening is not valid in the classical sense, since the stronger antecedent may be true nowhere in the horizon. It is valid in Strawson's sense: if the premise is true and the presupposition of the conclusion holds, the conclusion is true.
 :::
 
-Strawson validity leads to an account of _any_ in antecedents, where negative polarity items are acceptable:
+Strawson validity leads to an account of _any_ in antecedents, where negative polarity items are acceptable. From von Fintel 1999:
 
 {examples VonFintel1999 "ex70a"}
 
 ## Disjunctive antecedents
+
+From Alonso-Ovalle 2009:
 
 {examples AlonsoOvalle2009 "1"}
 
@@ -245,10 +247,10 @@ $`s` *accepts* $`\varphi` if $`\varphi` is true relative to $`s` at every world 
 
 {definitions Linglib.Semantics.Modality.DomainSemantics "might, must, AcceptedIn, InformationalConsequence"}
 
-:::theorem "mo_domain_validity" (lean := "DomainSemantics.informationalConsequence_compl_inf_might, DomainSemantics.informationalConsequence_might_iff, DomainSemantics.Sentence.acceptedIn_must_iff, DomainSemantics.informationalConsequence_iff_standardConsequence_must")
+:::theorem "mo_domain_validity" (lean := "DomainSemantics.informationalConsequence_compl_inf_might, DomainSemantics.informationalConsequence_might_iff, DomainSemantics.Sentence.acceptedIn_must_iff, DomainSemantics.diagonalConsequence_compl_inf_might_iff")
 *Epistemic contradictions.* Only the empty state accepts _not p and might p_. For $`p` true in some worlds and false in others, _might p_ does not entail _p_. A state accepts _must_ $`\varphi` if and only if it accepts $`\varphi`.
 
-If consequence is preservation of truth at a state and a world, _not p and might p_ is consistent for the same $`p`.
+If consequence is preservation of truth at a state and a world in it, _not p and might p_ is consistent for the same $`p`.
 :::
 
 On a theory with accessibility from a world, _not p and might p_ is true at a $`\neg p`-world from which a $`p`-world is accessible. For the dynamic formulation see {ref "area-dynamic"}[Dynamic meaning].
