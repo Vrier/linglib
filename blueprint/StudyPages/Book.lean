@@ -3,6 +3,9 @@ module
 public import VersoManual
 public import VersoBlueprint
 public import VersoBlueprint.Commands.Graph
+public import StudyPages.Areas.DynamicMeaning
+public import StudyPages.Areas.Modality
+public import StudyPages.Areas.Plurality
 public import StudyPages.Areas.Quantification
 public import StudyPages.Topics.FreeChoice
 public import StudyPages.Topics.PluralDefinites
@@ -37,9 +40,24 @@ number := false
 * * {ref "area-quantification"}[Quantification and scope]
   * Determiners as relations between sets; conservativity, monotonicity; one quantifier in the scope of another
   * Movement, continuations or type shifting; scope islands; decomposition of _most_
+* * {ref "area-plurality"}[Plurality and part-whole structure]
+  * Parts, sums and atoms; plural closure; cumulative and quantised reference
+  * Distributivity; groups; reciprocals; plural number; homogeneity
+* * {ref "area-modality"}[Modality and conditionals]
+  * Accessibility; modal base and ordering source; worlds selected by an antecedent
+  * Uniqueness of the closest world; antecedent strengthening; disjunctive antecedents; epistemic modals; position of the modal; likelihood
+* * {ref "area-dynamic"}[Dynamic meaning]
+  * Information states; updates and context change potentials; random assignment; presupposition and validity
+  * Negation; weak and strong donkey sentences; plural information states; epistemic modals
 :::
 
 {include 2 StudyPages.Areas.Quantification}
+
+{include 2 StudyPages.Areas.Plurality}
+
+{include 2 StudyPages.Areas.Modality}
+
+{include 2 StudyPages.Areas.DynamicMeaning}
 
 # Topics
 %%%
