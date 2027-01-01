@@ -80,7 +80,7 @@ number := false
 
 :::table +header
 * * Paper
-  * What the page covers
+  * Subject
 * * {ref "kratzer-shimoyama-2002"}[Kratzer and Shimoyama 2002]
   * Indeterminate pronouns, and free choice _irgendein_ as an implicature
 :::
