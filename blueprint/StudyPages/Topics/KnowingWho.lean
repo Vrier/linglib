@@ -14,18 +14,18 @@ open StudyPages
 set_option verso.blueprint.autoDeps true
 set_option verso.blueprint.foldCodeBlocks true
 
-#doc (Manual) "Knowing who" =>
+#doc (Manual) "Embedded questions" =>
 %%%
 tag := "topic-knowing-who"
 file := "KnowingWho"
 htmlSplit := .never
 %%%
 
-What does Bill have to know for _Bill knows who called_ to be true?
+_Bill knows who called_ is true only if Bill knows an answer to the question _who called_. The theories differ on which answer.
 
-*The question.* How exhaustive does the knowledge have to be: of some caller, of every caller, or of everyone, whether they called? Each two of the theories come apart in some scenario ({bpref "kw_gs_part"}[], {bpref "kw_ms_part"}[]). None of them mentions false beliefs, which also matter to the judgments ({bpref "kw_janna"}[]).
+*Point at issue.* Bill has to know of some caller, of every caller, or of everyone, whether they called or not. Each two of the theories come apart in some scenario ({bpref "kw_gs_part"}[], {bpref "kw_ms_part"}[]). None of them mentions false beliefs, which also matter to the judgments ({bpref "kw_janna"}[]).
 
-*How to read this page.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
+*Status.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
 
 # Scenarios
 
@@ -69,7 +69,7 @@ $$`\forall x.\ (C(x) \to \mathrm{K}\,C(x)) \wedge (\neg C(x) \to \mathrm{K}\,\ne
 The table gives the outcome of each theory in every model.
 :::
 
-# Where the theories part
+# Differences between the theories
 
 :::theorem "kw_gs_part" (lean := "KnowingWho.Theory.separates_gs_iff")
 Karttunen and Groenendijk and Stokhof differ only if someone called and Bill knows all the callers but not that they are all.
@@ -91,13 +91,13 @@ _Bill knows who called, but he doesn't know who didn't_ is a contradiction on Gr
 
 {judgments Explorer.knowingWho}
 
-# What the predictions rest on
+# Assumptions
 
 The predictions are computed by Lean from the formalized theories. They assume the following.
 
 {assumptions Explorer.knowingWho}
 
-# Not in the tables
+# Omissions
 
 {uncovered Explorer.knowingWho}
 

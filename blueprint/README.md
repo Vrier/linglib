@@ -35,6 +35,8 @@ moves to a new Lean version, `lean-toolchain`, the mathlib pin and the Verso Blu
 3. Open the namespaces whose notation the Lean statements should be printed with in
    `BlueprintMain.lean`.
 
+Titles and headings are noun phrases, not questions or sentences.
+
 On a page:
 
 - `:::definition "label" (lean := "AuthorYear.name")`, and likewise `:::theorem`, ties a statement to

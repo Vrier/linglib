@@ -23,9 +23,9 @@ htmlSplit := .never
 
 _Either there isn't a bathroom, or it is upstairs._ The pronoun has no antecedent that classical dynamic semantics makes available, since the indefinite is under negation and in the other disjunct.
 
-*The question.* If there are several bathrooms, does it take one of them to be upstairs or all of them, and does the sentence presuppose that there is only one? The theories agree if there is at most one bathroom ({bpref "bd_agree"}[]). They come apart if some bathrooms are upstairs and others are not ({bpref "bd_mixed"}[]).
+*Point at issue.* The theories differ on the truth conditions with several bathrooms: one of them has to be upstairs, or all of them, or the sentence presupposes that there is only one. The theories agree if there is at most one bathroom ({bpref "bd_agree"}[]). They come apart if some bathrooms are upstairs and others are not ({bpref "bd_mixed"}[]).
 
-*How to read this page.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The truth conditions were checked against the four papers.
+*Status.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The truth conditions were checked against the four papers.
 
 # Scenarios
 
@@ -85,7 +85,7 @@ $$`\begin{aligned}
 The table gives the outcome of each theory at every world of every model with at least one individual.
 :::
 
-# Where the theories part
+# Differences between the theories
 
 :::theorem "bd_agree" (lean := "BathroomDisjunction.Theory.not_separates_of_atMostOne")
 If there is at most one bathroom, all the theories agree.
@@ -100,10 +100,10 @@ If some bathrooms are upstairs and others are not, any two of the theories diffe
 :::
 
 :::theorem "bd_question" (lean := "BathroomDisjunction.elliottExh_mixed_whetherSome, BathroomDisjunction.elliottExh_mixed_whetherSomeNot")
-*The question matters for Elliott.* With some bathrooms upstairs and some not, his exhaustive sentence is true if the question is whether some bathroom is upstairs, and false if the question is whether some bathroom isn't. Each holds as long as the question has a cell in which the sentence can be asserted.
+*Question dependence in Elliott's theory.* With some bathrooms upstairs and some not, his exhaustive sentence is true if the question is whether some bathroom is upstairs, and false if the question is whether some bathroom isn't. Each holds as long as the question has a cell in which the sentence can be asserted.
 :::
 
-# Strengthening Hofmann's theory
+# Strengthened version of Hofmann's theory
 
 Hofmann mentions that a pragmatic strengthening like Elliott's could derive the universal reading, and does not work it out. This section does, so it is an extension and not a claim of the paper.
 
@@ -112,20 +112,20 @@ Strengthening the sentence against its negation has no effect in Hofmann's theor
 :::
 
 :::theorem "bd_alternatives" (lean := "BathroomAlternatives.downstairs_mem_IE, BathroomAlternatives.isntUpstairs_notMem_IE")
-*Is that sentence an alternative?* On Trinh and Haida's Atomicity constraint, _there is a bathroom, and it is downstairs_ is an alternative that can be innocently excluded. If the negated version and _every bathroom is upstairs_ are both alternatives, the negated version cannot be excluded.
+*Status of the alternative.* On Trinh and Haida's Atomicity constraint, _there is a bathroom, and it is downstairs_ is an alternative that can be innocently excluded. If the negated version and _every bathroom is upstairs_ are both alternatives, the negated version cannot be excluded.
 :::
 
 # Judgments
 
 {judgments Explorer.bathroom}
 
-# What the predictions rest on
+# Assumptions
 
 The predictions are computed by Lean from the formalized theories. They assume the following.
 
 {assumptions Explorer.bathroom}
 
-# Not in the tables
+# Omissions
 
 {uncovered Explorer.bathroom}
 

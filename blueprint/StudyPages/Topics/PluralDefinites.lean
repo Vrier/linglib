@@ -23,9 +23,9 @@ htmlSplit := .never
 
 _The kids laughed_ conveys that all of them did. _The kids didn't laugh_ conveys that none did. If only some of them laughed, neither sentence seems simply true or simply false.
 
-*The question.* Is this gap part of the meaning of plural predication, an implicature, or a presupposition? The positive sentence sets only the presuppositional theory apart from the rest ({bpref "pl_positive"}[]). The negated one sets the implicature theories apart too, if negation takes scope over the plural ({bpref "pl_negated"}[]).
+*Point at issue.* This gap has been attributed to the meaning of plural predication, to an implicature, and to a presupposition. The positive sentence sets only the presuppositional theory apart from the rest ({bpref "pl_positive"}[]). The negated one sets the implicature theories apart too, if negation takes scope over the plural ({bpref "pl_negated"}[]).
 
-*How to read this page.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
+*Status.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
 
 # Scenarios
 
@@ -81,7 +81,7 @@ Negation keeps the presupposition.
 For any plurality of at least two, and worlds that keep its members apart, the table gives the outcome of each theory at every world.
 :::
 
-# Where the theories part
+# Differences between the theories
 
 :::theorem "pl_positive" (lean := "PluralDefinites.Theory.separates_mixed_iff")
 Suppose that only some of the kids laughed. *The positive sentence*, and the negated one with the plural above negation, then tell two theories apart if and only if one of them is Guerrini and Wehbe's.
@@ -92,7 +92,7 @@ In the same scenario, *the negated sentence with negation above the plural* sort
 :::
 
 :::theorem "pl_bynegation" (lean := "PluralDefinites.outcomeByNegation_eq_predict")
-*What counts as false matters.* Suppose that on the implicature theories a sentence is false only if its strengthened negation is true. Then Magri's and Bar-Lev's theories have exactly the predictions of Križ's.
+*Dependence on the notion of falsity.* Suppose that on the implicature theories a sentence is false only if its strengthened negation is true. Then Magri's and Bar-Lev's theories have exactly the predictions of Križ's.
 :::
 
 :::theorem "pl_nonmaximal" (lean := "PluralDefinites.nonMaximal_negation")
@@ -103,13 +103,13 @@ In the same scenario, *the negated sentence with negation above the plural* sort
 
 {judgments Explorer.plural}
 
-# What the predictions rest on
+# Assumptions
 
 The predictions are computed by Lean from the formalized theories. They assume the following.
 
 {assumptions Explorer.plural}
 
-# Not in the tables
+# Omissions
 
 {uncovered Explorer.plural}
 

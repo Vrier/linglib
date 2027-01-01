@@ -21,11 +21,11 @@ file := "Definites"
 htmlSplit := .never
 %%%
 
-_The king of France is bald_ is not true, since France has no king. Is it false?
+_The king of France is bald_ is not true, since France has no king. Whether it is false is disputed.
 
-*The question.* Does a definite assert that there is exactly one king, or presuppose it? The theories differ exactly where there is not exactly one ({bpref "df_part"}[]). An operator that turns undefined into false makes them the same theory ({bpref "df_assert"}[]).
+*Point at issue.* Russell's definite asserts that there is exactly one king, and Strawson's presupposes it. The theories differ exactly where there is not exactly one ({bpref "df_part"}[]). An operator that turns undefined into false makes them the same theory ({bpref "df_assert"}[]).
 
-*How to read this page.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
+*Status.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
 
 # Scenarios
 
@@ -36,7 +36,7 @@ Let $`K` be the set of kings and $`B` the set of bald individuals. Exactly one o
 # The theories
 
 :::definition "df_outcome" (lean := "DefiniteDescriptions.Theory.outcome")
-*Three theories, three forms.* The negated sentence has two forms, with negation above the definite or below it.
+*Outcomes by theory and form.* The negated sentence has two forms, with negation above the definite or below it.
 
 * *Russell.* _The king is bald_ is true if there is exactly one king and he is bald, and false otherwise.
 * *Strawson.* It is defined if there is exactly one king. It is then true if he is bald and false if he is not. Negation keeps the presupposition on either form.
@@ -55,7 +55,7 @@ Strawson's sentence is true in the same cases as Russell's. It is false if there
 The table gives the outcome of each theory at every world of every model.
 :::
 
-# Where the theories part
+# Differences between the theories
 
 :::theorem "df_part" (lean := "DefiniteDescriptions.Theory.separates_russell_strawson_iff")
 On each of the three forms, Russell and Strawson differ if and only if there is no king or there are several.
@@ -71,13 +71,13 @@ Strawson's theory with the assertion operator is Russell's theory, on every form
 
 The judgment is on a denial, so Strawson's theory fits it only with something like the assertion operator.
 
-# What the predictions rest on
+# Assumptions
 
 The predictions are computed by Lean from the formalized theories. They assume the following.
 
 {assumptions Explorer.definite}
 
-# Not in the tables
+# Omissions
 
 {uncovered Explorer.definite}
 

@@ -23,11 +23,11 @@ htmlSplit := .never
 
 _You may have cake or ice cream_ conveys that you may have cake and that you may have ice cream. _You may not have cake or ice cream_ conveys that you may have neither. Classical disjunction under a possibility modal gives the second inference and not the first.
 
-*The question.* Is free choice an implicature, a presupposition, or part of the semantics? All four theories below get both inferences. They part over the prohibition when just one option is allowed ({bpref "fc_justone"}[]), and over the permission when both options are allowed together ({bpref "fc_together"}[]).
+*Point at issue.* Free choice has been analysed as an implicature, as a presupposition, and as part of the semantics. All four theories below get both inferences. They part over the prohibition when just one option is allowed ({bpref "fc_justone"}[]), and over the permission when both options are allowed together ({bpref "fc_together"}[]).
 
 A page on an earlier implicature account is {ref "kratzer-shimoyama-2002"}[Kratzer and Shimoyama 2002].
 
-*How to read this page.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
+*Status.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
 
 # Scenarios
 
@@ -92,7 +92,7 @@ Negation swaps support and rejection, so the prohibition is true where the permi
 If the two options are independent of each other, the table gives the outcome of each theory at every world of every model.
 :::
 
-# Where the theories part
+# Differences between the theories
 
 :::theorem "fc_justone" (lean := "FreeChoice.Theory.separates_mayNot_justOne_iff, FreeChoice.Theory.not_separates_mayNot")
 *The prohibition with just one option allowed* tells every two theories apart, except Fox from Bar-Lev and Fox. In no other scenario does the prohibition tell any two apart.
@@ -110,15 +110,15 @@ Fox's theory and Bar-Lev and Fox's agree on both sentences in every scenario, so
 
 {judgments Explorer.freeChoice}
 
-*What to test.* Linglib has no judgment on _you may not have cake or ice cream_ said to someone who is allowed just one of the two. Is it false, or neither true nor false?
+*Missing judgment.* Linglib has no judgment on _you may not have cake or ice cream_ said to someone who is allowed just one of the two. The theories differ on whether it is false or neither true nor false.
 
-# What the predictions rest on
+# Assumptions
 
 The predictions are computed by Lean from the formalized theories. They assume the following.
 
 {assumptions Explorer.freeChoice}
 
-# Not in the tables
+# Omissions
 
 {uncovered Explorer.freeChoice}
 
