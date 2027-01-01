@@ -33,28 +33,28 @@ Each page states the truth conditions that the theories give, tabulates their pr
 
 :::table +header
 * * Topic
-  * The question
+  * Point at issue
   * Theories
 * * {ref "topic-free-choice"}[Free choice]
-  * Implicature, presupposition, or semantics?
+  * Free choice as implicature, presupposition, or semantics
   * Fox; Bar-Lev and Fox; Del Pinal, Bassi and Sauerland; Aloni
 * * {ref "topic-plurals"}[Plural definites and homogeneity]
-  * Where does the gap of _the kids laughed_ come from?
+  * Source of the truth-value gap in _the kids laughed_
   * Križ; Križ and Spector; Magri; Bar-Lev; Guerrini and Wehbe
 * * {ref "topic-neg-raising"}[Neg-raising]
-  * Is the excluded middle presupposed or an alternative?
+  * The excluded middle as presupposition or as alternative
   * Gajewski; Theiler, Roelofsen and Aloni; Romoli
 * * {ref "topic-bathroom"}[Bathroom disjunctions]
-  * Some bathroom, every bathroom, or the only one?
+  * Existential, universal, and uniqueness readings of the pronoun
   * Hofmann; Elliott; Abney and Keshet; Chatain
 * * {ref "topic-definites"}[Definite descriptions]
-  * Is there being one king asserted or presupposed?
+  * Uniqueness as assertion or as presupposition
   * Russell; Strawson
 * * {ref "topic-projection"}[Presupposition projection]
-  * Does the order of the parts matter?
+  * Effect of the order of the parts
   * Bochvar; Peters; Kleene
-* * {ref "topic-knowing-who"}[Knowing who]
-  * How exhaustive is the knowledge?
+* * {ref "topic-knowing-who"}[Embedded questions]
+  * Degree of exhaustivity
   * Mention-some; Karttunen; Groenendijk and Stokhof
 :::
 

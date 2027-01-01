@@ -27,9 +27,9 @@ htmlSplit := .never
 
 *Source.* Angelika Kratzer and Junko Shimoyama. Indeterminate pronouns: The view from Japanese. In Yukio Otsu (ed.), _Proceedings of the Third Tokyo Conference on Psycholinguistics_, 1–25. Tokyo: Hituzi Syobo, 2002. Reprinted 2017, [doi:10.1007/978-3-319-10106-4\_7](https://doi.org/10.1007/978-3-319-10106-4_7). Example and section numbers are those of the 2002 manuscript.
 
-*What is shown.* Expressions denote sets of alternatives, and _irgendein_ denotes the widest such set. The free choice inference of _irgendein_ under a modal is then an implicature, which follows from asking why the speaker chose the widest set. It is derived for possibility modals ({bpref "possibly_fc"}[]) and necessity modals ({bpref "necessarily_fc"}[]), and shown to add nothing under negation ({bpref "negated"}[]).
+*Main results.* Expressions denote sets of alternatives, and _irgendein_ denotes the widest such set. The free choice inference of _irgendein_ under a modal is then an implicature, which follows from asking why the speaker chose the widest set. It is derived for possibility modals ({bpref "possibly_fc"}[]) and necessity modals ({bpref "necessarily_fc"}[]), and shown to add nothing under negation ({bpref "negated"}[]).
 
-*How to read this page.* It describes Linglib's formalization of the paper and was not written by the paper's authors. Each definition and result is stated in ordinary notation. The panel under it holds the Lean it stands for. Lean has checked the proof of every result listed there. It has not checked that the wording and the formulas on this page say the same as the Lean, so where the two seem to differ, the Lean is what was proved.
+*Status.* This page describes Linglib's formalization of the paper and was not written by the paper's authors. Each definition and result is stated in ordinary notation. The panel under it holds the Lean it stands for. Lean has checked the proof of every result listed there. It has not checked that the wording and the formulas on this page say the same as the Lean, so where the two seem to differ, the Lean is what was proved.
 
 # Notation
 
@@ -65,7 +65,7 @@ Worlds are $`w, v`, propositions are $`p, q`, and sets of propositional alternat
   * the alternatives in $`A` that are not in $`S`
 :::
 
-# Alternatives and the operators that close them
+# Alternatives and sentential operators
 
 Function application is pointwise. If $`\sem{\alpha}` is a set of functions and $`\sem{\beta}` a set of arguments, then $`\sem{\alpha\,\beta} = \{f(x) \mid f \in \sem{\alpha},\ x \in \sem{\beta}\}`.
 
@@ -82,7 +82,7 @@ $$`\begin{aligned}
 :::
 
 :::theorem "stacking" (lean := "KratzerShimoyama2002.opForall_opExists, KratzerShimoyama2002.opExists_opForall")
-*Only the lowest operator matters* (4). A second operator over a closed set has nothing left to quantify over.
+*Vacuity of higher operators* (4). A second operator over a closed set has nothing left to quantify over.
 
 $$`\opA\,\opE A = \opE A \qquad\qquad \opE\,\opA A = \opA A`
 :::
@@ -111,7 +111,7 @@ $$`\begin{aligned}
 {examples KratzerShimoyama2002 "ex16, ex17"}
 
 :::definition "irgend" (lean := "KratzerShimoyama2002.ein, KratzerShimoyama2002.irgend")
-*_Irgend-_ widens.* _Ein Mann_ has a contextual domain $`D`, and _irgend-_ collects the alternatives for every choice of $`D`.
+*Domain widening by _irgend-_.* _Ein Mann_ has a contextual domain $`D`, and _irgend-_ collects the alternatives for every choice of $`D`.
 
 $$`\sem{\lex{ein Mann}}_D = \{x \mid x \text{ is a man} \wedge x \in D\}
 \qquad
@@ -146,7 +146,7 @@ For (16) and (17): you can borrow the algebra book, and you can borrow the biolo
 :::
 
 :::theorem "not_entailed" (lean := "KratzerShimoyama2002.not_distribution_of_muss")
-*The requirement is not entailed* (§6). There are a model, a set $`A` and a world where $`\Box A` is true and $`\mathrm{Distr}(A)` is false.
+*Independence of the requirement* (§6). There are a model, a set $`A` and a world where $`\Box A` is true and $`\mathrm{Distr}(A)` is false.
 :::
 
 :::proof "not_entailed"
@@ -240,7 +240,7 @@ With the _wh_-phrase scrambled over the intervener:
 *_Irgendein_ under negative operators.* In (12), (18) and (21), the sentence is acceptable exactly when the $`\opE` of _irgendein_ is checked against the negative operator.
 :::
 
-# Choices made in the formalization
+# Formalization choices
 
 * A modal is defined for a fixed set of alternatives. The paper evaluates the alternatives in the scope of the modal at the world of the modal.
 * “Stronger” in the first reason is strict entailment between the two claims.

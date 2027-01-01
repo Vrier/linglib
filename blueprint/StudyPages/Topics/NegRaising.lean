@@ -23,9 +23,9 @@ htmlSplit := .never
 
 _Bill doesn't think that Mary left_ conveys that Bill thinks she didn't leave. Literally it should leave open that he has no opinion.
 
-*The question.* Is it presupposed that Bill has an opinion, or is that an implicature? The theories agree wherever he has one ({bpref "nr_part"}[]). Two attitude verbs under one negation tell them apart on judgments that have been reported ({bpref "nr_stack"}[]).
+*Point at issue.* That Bill has an opinion is a presupposition on some theories and an implicature on others. The theories agree wherever he has one ({bpref "nr_part"}[]). Two attitude verbs under one negation tell them apart on judgments that have been reported ({bpref "nr_stack"}[]).
 
-*How to read this page.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
+*Status.* The theories are Linglib's formalizations of the papers and were not written by the papers' authors. Each definition and result is stated in ordinary notation, and the panel under it holds the Lean it stands for. Lean has checked the proof of every result, but not that the wording and formulas here say the same as the Lean. The theories have not yet been checked against the papers themselves.
 
 # Scenarios
 
@@ -42,7 +42,7 @@ $$`\begin{aligned}
 # The theories
 
 :::theorem "nr_gajewski" (lean := "NegatedAttitudes.Gajewski2007.thinkOutcome_eq, NegatedAttitudes.Gajewski2007.notThinkOutcome_eq")
-*Gajewski: the excluded middle is presupposed.*
+*Gajewski: the excluded middle as a presupposition.*
 
 $$`\begin{aligned}
 \text{defined} &\iff \Box p \vee \Box\neg p \\
@@ -56,7 +56,7 @@ $$`\begin{aligned}
 :::
 
 :::theorem "nr_romoli" (lean := "NegatedAttitudes.Romoli2013b.thinkOutcome_eq, NegatedAttitudes.Romoli2013b.notThinkOutcome_eq")
-*Romoli: the excluded middle is an alternative.* The positive sentence is true if $`\Box p` and false otherwise. The negated sentence literally says $`\neg\Box p`. Denying its alternative strengthens it to $`\Box\neg p`.
+*Romoli: the excluded middle as an alternative.* The positive sentence is true if $`\Box p` and false otherwise. The negated sentence literally says $`\neg\Box p`. Denying its alternative strengthens it to $`\Box\neg p`.
 
 $$`\begin{aligned}
 \lex{Bill doesn't think that Mary left}\text{ is true} &\iff \Box\neg p \\
@@ -72,7 +72,7 @@ $$`\begin{aligned}
 If Bill's beliefs are consistent, the table gives the outcome of each theory at every world of every model.
 :::
 
-# Where the theories part
+# Differences between the theories
 
 :::theorem "nr_part" (lean := "NegatedAttitudes.Theory.separates_iff")
 Two theories differ on one of these sentences only if Bill has no opinion and one of the two is Romoli's. There both sentences tell them apart.
@@ -90,15 +90,15 @@ Suppose that a strict polarity item is acceptable exactly in an anti-additive en
 
 {judgments Explorer.negRaising}
 
-*What to test.* Linglib has no judgment on _Bill thinks that Mary left_ when Bill has no opinion. Is it false, or neither true nor false?
+*Missing judgment.* Linglib has no judgment on _Bill thinks that Mary left_ when Bill has no opinion. The theories differ on whether it is false or neither true nor false.
 
-# What the predictions rest on
+# Assumptions
 
 The predictions are computed by Lean from the formalized theories. They assume the following.
 
 {assumptions Explorer.negRaising}
 
-# Not in the tables
+# Omissions
 
 {uncovered Explorer.negRaising}
 
