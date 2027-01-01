@@ -47,7 +47,8 @@ structure BibEntry where
 
 /-- Replaces the TeX the entries use for accents and emphasis, and drops braces. -/
 def plainTeX (s : String) : String :=
-  let s := [("{\\v{z}}", "ž"), ("\\'{e}", "é"), ("\\textit", ""), ("--", "–"), ("'", "’")].foldl
+  let s := [("{\\v{z}}", "ž"), ("\\'{e}", "é"), ("{\\r{a}}", "å"),
+    ("\\r{a}", "å"), ("\\textit", ""), ("\\emph", ""), ("--", "–"), ("'", "’")].foldl
     (fun s (a, b) ↦ s.replace a b) s
   (s.replace "{" "").replace "}" ""
 
