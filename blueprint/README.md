@@ -1,10 +1,10 @@
 # `blueprint/`: study pages
 
 Pages that present formal semantics in ordinary notation, with the Lean behind each definition and
-result. An area page collects the definitions that the theories of a field share, such as those of
-quantification, and says where the theories part. A topic page sets the theories of one phenomenon
-side by side, from `Comparisons/`. A paper page follows one study. They are written in
-[Verso](https://github.com/leanprover/verso) with
+result. An area page gives the definitions shared by the theories of a field, such as
+quantification, and the points on which they differ. A topic page sets the theories of one phenomenon
+side by side, from `Comparisons/`. A paper page follows one study. Titles and headings are noun
+phrases. The pages are written in [Verso](https://github.com/leanprover/verso) with
 [Verso Blueprint](https://github.com/leanprover/verso-blueprint).
 
 This is a Lake package of its own, the nested layout Verso Blueprint describes for an existing

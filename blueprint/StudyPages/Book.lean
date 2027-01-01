@@ -22,7 +22,7 @@ open Informal
 shortTitle := "Study pages"
 %%%
 
-Formal semantics in ordinary notation, with the Lean statement behind each definition and result. An area page collects the definitions that the theories of a field share, and says where they part. A topic page sets the theories of one phenomenon side by side. A paper page follows one paper.
+Formal semantics in ordinary notation, with the Lean statement behind each definition and result. An area page gives the definitions shared by the theories of a field and the points on which they differ. A topic page sets the theories of one phenomenon side by side. A paper page follows one paper.
 
 # Areas
 %%%
@@ -32,11 +32,11 @@ number := false
 
 :::table +header
 * * Area
-  * What is shared
-  * Where theories choose
+  * Shared definitions
+  * Points of variation
 * * {ref "area-quantification"}[Quantification and scope]
   * Determiners as relations between sets; conservativity, monotonicity; one quantifier in the scope of another
-  * Movement, continuations or type shifting; what is a scope island; whether _most_ is a superlative
+  * Movement, continuations or type shifting; scope islands; decomposition of _most_
 :::
 
 {include 2 StudyPages.Areas.Quantification}
